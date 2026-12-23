@@ -1,4 +1,4 @@
-# PRAETOR Ã¢â‚¬â€ Attacker Threat Model & Fingerprinting Risk Analysis
+# PRAETOR Ã¢â‚¬" Attacker Threat Model & Fingerprinting Risk Analysis
 
 ---
 

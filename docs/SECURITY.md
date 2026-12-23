@@ -4,7 +4,7 @@ This document describes the security trust boundaries, network topologies, privi
 
 ---
 
-## Ã°Å¸â€ºÂ¡Ã¯Â¸Â Trust Boundaries and Threat Model
+##  Trust Boundaries and Threat Model
 
 PRAETOR operates two highly distinct environments with completely opposing trust profiles. These environments **must never** be co-located in the same network context or run with shared system privileges.
 
@@ -58,7 +58,7 @@ The application must follow a strict outbound network allowlist:
 
 ---
 
-## Ã°Å¸â€â€˜ Credential Separation
+## Ã°Å¸"â€˜ Credential Separation
 
 Real administrative secrets and fake deception credentials must be configured separately.
 
@@ -84,7 +84,7 @@ When deploying via Docker or virtual machines, enforce the following controls:
 
 ---
 
-## Ã°Å¸â€™Â¾ Incident Response and Backup Policy
+## ðŸ’¾ Incident Response and Backup Policy
 
 - **Log Rotation**: Logs are automatically rotated (max 10MB per file, keeping up to 5 backups) to prevent disk space exhaustion attacks.
 - **SQLite Database**: Backup the SQLite database (`honeypot.db`) daily. Store backups in a secure, external, read-only location.

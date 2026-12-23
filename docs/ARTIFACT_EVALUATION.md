@@ -1,4 +1,4 @@
-# PRAETOR Ã¢â‚¬â€ Artifact Evaluation & Replication Guide
+# PRAETOR Ã¢â‚¬" Artifact Evaluation & Replication Guide
 
 ---
 

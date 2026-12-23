@@ -63,7 +63,7 @@ flowchart TD
 
 ---
 
-## Ã°Å¸â€â€ž End-to-End Deception Flow
+## Ã°Å¸"â€ž End-to-End Deception Flow
 
 1. **Traffic Ingestion:** The attacker interacts with one of the honeypots (e.g., executing a command via SSH).
 2. **Telemetry Dispatch:** The honeypot logs the metadata and sends an unauthenticated JSON log stream to `/api/logs/ingest`.

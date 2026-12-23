@@ -1,4 +1,4 @@
-# PRAETOR Ã¢â‚¬â€ Research & Mathematical Specifications
+# PRAETOR Ã¢â‚¬" Research & Mathematical Specifications
 
 ---
 
