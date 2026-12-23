@@ -13,6 +13,23 @@
 
 ---
 
+<!-- portfolio-project-index -->
+## Engineering at a glance
+
+*Defensive deception · Stateful telemetry · Experimental evaluation*
+
+| Capture | Adapt | Evaluate |
+| :--- | :--- | :--- |
+| SSH, HTTP and Telnet interaction telemetry. [Source](backend) | Ensemble classification and reinforcement-learning decisions. [Source](ml) | Reproduce and inspect controlled deception experiments. [Source](validation) |
+
+**Explore the repository**
+
+[Architecture](docs/ARCHITECTURE.md) · [Benchmark report](docs/BENCHMARK_REPORT.md) · [Threat model](docs/THREAT_MODEL.md) · [Runbook](RUNBOOK.md) · [Tests](tests)
+
+**Verification and scope:** [Deception adaptation flow](docs/figures/adaptation_flow_diagram.svg) · [Model comparison chart](docs/figures/ml_comparison_chart.svg) · [Artifact evaluation](docs/ARTIFACT_EVALUATION.md). Reported results describe the documented experimental setup, not unrestricted real-world performance.
+
+---
+
 ## 📌 Core Architecture
 
 ```mermaid
