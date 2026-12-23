@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/obsidian-banner.svg" alt="PRAETOR — Adaptive cyber deception" width="100%"/>
+</p>
+
 # 🍯 PRAETOR: Research-Grade Stateful Adaptive Honeypot
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
