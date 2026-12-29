@@ -238,3 +238,45 @@ def verify_evidence_chain(db: Session) -> Dict[str, Any]:
         "checkpoints_verified": checkpoints_verified,
         "errors": errors,
     }
+
+
+def verify_against_external_checkpoint(
+    db: Session,
+    external_checkpoint: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Verify the current database evidence chain against an independently exported
+    checkpoint (detects truncation and complete chain replacement).
+    """
+    chain_res = verify_evidence_chain(db)
+    errors = list(chain_res["errors"])
+
+    records = db.query(EvidenceRecord).order_by(EvidenceRecord.sequence_index.asc()).all()
+    seq_map = {r.sequence_index: r for r in records}
+
+    start_seq = int(external_checkpoint["start_seq"])
+    end_seq = int(external_checkpoint["end_seq"])
+    expected_head = external_checkpoint["head_hash"]
+    expected_tail = external_checkpoint["tail_hash"]
+
+    if len(records) < end_seq:
+        errors.append(
+            f"Chain truncation detected: expected at least {end_seq} records, found {len(records)}"
+        )
+
+    head_rec = seq_map.get(start_seq)
+    tail_rec = seq_map.get(end_seq)
+    if not head_rec or head_rec.record_hash != expected_head:
+        errors.append(
+            f"External checkpoint head_hash mismatch at seq={start_seq} (possible chain replacement)"
+        )
+    if not tail_rec or tail_rec.record_hash != expected_tail:
+        errors.append(
+            f"External checkpoint tail_hash mismatch at seq={end_seq} (possible chain replacement or truncation)"
+        )
+
+    return {
+        "valid": len(errors) == 0,
+        "total_records": len(records),
+        "errors": errors,
+    }

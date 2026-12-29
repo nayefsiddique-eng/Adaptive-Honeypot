@@ -1,0 +1,9 @@
+{
+  "id": 1,
+  "start_seq": 1,
+  "end_seq": 8,
+  "record_count": 8,
+  "head_hash": "edd5a6c442074d820acd4305ba78e2488bed62e4eaea74b46398e4b7c5e5e139",
+  "tail_hash": "cc27bd9913f8d0c64e0892af722b131aef682ff32675c07673812d72c4741ca0",
+  "checkpoint_hash": "a12afe1ba598f4777c40bd4947634d6dbd46761eb29a4818f591b883ec27a5ba"
+}

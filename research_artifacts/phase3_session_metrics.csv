@@ -1,0 +1,73 @@
+policy,seed,session_index,http_ok,http_status,http_server,http_decision_id,http_latency_ms,ssh_ok,ssh_latency_ms,telnet_ok,telnet_latency_ms,session_wall_s
+static,201,0,True,200,Apache/2.4.29,06b7ae0a-a021-49e1-a6c2-86dc12ac0447,677.781,True,2517.577,True,1216.278,2.6009
+static,201,1,True,200,Apache/2.4.29,3f818f4d-8213-42ef-9d9e-15b3b3cae1b4,139.429,True,1601.53,True,884.432,1.606
+static,201,2,True,200,Apache/2.4.29,991e1393-f196-44cd-8c07-5677bb106921,140.332,True,1373.65,True,622.554,1.3772
+static,202,0,True,200,Apache/2.4.29,9342bec5-0725-453c-81c6-50f32353b63f,545.113,True,2409.253,True,1132.448,2.413
+static,202,1,True,200,Apache/2.4.29,882c4c3f-1bcc-41de-ba49-3068d08e5d93,131.7,True,1493.87,True,665.11,1.4977
+static,202,2,True,200,Apache/2.4.29,84b3872c-965d-4135-a649-6768274e34bc,176.389,True,1467.391,True,619.046,1.4711
+static,203,0,True,200,Apache/2.4.29,b08da04a-45d6-453e-932d-1414e6cfa584,672.101,True,2503.661,True,1301.633,2.5079
+static,203,1,True,200,Apache/2.4.29,3ba21bef-9a92-41f5-814e-ccfb1fb2fcba,150.875,True,1469.426,True,696.538,1.4728
+static,203,2,True,200,Apache/2.4.29,b2c6251c-3473-45e2-a3d7-e77940311223,149.763,True,1430.614,True,624.781,1.4346
+static,204,0,True,200,Apache/2.4.29,646ee191-c5df-4ed4-af96-809086d5aca5,666.829,True,2672.71,True,1300.044,2.6765
+static,204,1,True,200,Apache/2.4.29,509d2fa5-d799-4736-adba-a062bc6b5e89,180.415,True,1506.039,True,760.61,1.5103
+static,204,2,True,200,Apache/2.4.29,81789832-f800-4bc9-818b-22cb119dbc7f,137.069,True,1578.139,True,640.141,1.5824
+static,205,0,True,200,Apache/2.4.29,3bb909e2-3e92-480c-96b4-b19c9ffbe07c,917.38,True,4914.023,True,4518.846,4.9226
+static,205,1,True,200,Apache/2.4.29,df05b271-e0fe-48d6-8dff-a92a426c1a60,210.031,True,1711.759,True,916.227,1.7171
+static,205,2,True,200,Apache/2.4.29,78f3b64d-b954-4f37-ac7d-141c550a7c68,212.28,True,1640.15,True,769.066,1.6455
+static,206,0,True,200,Apache/2.4.29,b70230db-166f-4c1d-9035-079575a5906a,643.853,True,2715.489,True,1351.921,2.7203
+static,206,1,True,200,Apache/2.4.29,9d3d309e-3fda-4c7d-93ec-d724d6682a8b,137.392,True,1471.87,True,624.445,1.4761
+static,206,2,True,200,Apache/2.4.29,c0c1d4a7-ffd1-45b7-a9e8-77dc4363f1bd,163.738,True,1403.186,True,695.02,1.408
+random,201,0,True,200,Apache/2.4.52 (Ubuntu),af94b0bf-5b0f-4599-9ffd-edcecfa3f80c,934.57,True,3334.458,True,2230.963,3.3381
+random,201,1,True,200,Apache/2.4.29,77418fab-11e9-4424-bca8-53ffe3e12b8e,165.07,True,2352.929,True,1801.424,2.3573
+random,201,2,True,200,Apache/2.2.15 (CentOS),a60fe600-5a46-4de5-8bca-203067726b35,379.472,True,2091.168,True,1452.959,2.0956
+random,202,0,True,200,Apache/2.4.29,272f46c3-3020-4ec9-821d-b0dd10602bbe,948.237,True,3627.065,True,2778.697,3.6322
+random,202,1,True,200,Apache/2.4.18 (Ubuntu),d26b9de0-e682-4f85-9a90-b50a624007ba,389.263,True,2611.799,True,1684.059,2.617
+random,202,2,True,200,Apache/2.4.52 (Ubuntu),b408fb0a-688f-4052-bec1-35e4e42458ba,537.718,True,2374.749,True,1489.276,2.3794
+random,203,0,True,200,Apache/2.4.29,4b97df90-b887-434a-8da7-daa10265d386,707.697,True,3257.904,True,2866.19,3.2626
+random,203,1,True,200,Apache/2.2.22 (Debian),66680ae5-76ac-4727-b8b1-d89455197a63,331.132,True,2407.013,True,1809.972,2.4112
+random,203,2,True,200,Apache/2.2.22 (Debian),d2f38c12-c55b-4572-9ff2-922968ba5a97,265.347,True,2720.3,True,1758.859,2.724
+random,204,0,True,200,Apache/2.4.52 (Ubuntu),b1d78963-a84e-43a5-ae11-43cc885abbe0,1178.616,True,2853.495,True,2837.353,2.8573
+random,204,1,True,200,Apache/2.4.52 (Ubuntu),10c956e0-58a9-4cd5-9f68-abbc8656aec2,638.194,True,2023.446,True,1455.141,2.0266
+random,204,2,True,200,Apache/2.4.52 (Ubuntu),b05621ff-c84a-4674-a140-15a71a82db8c,452.7,True,2641.504,True,965.006,2.6459
+random,205,0,True,200,Apache/2.2.15 (CentOS),c2cf5af4-179e-406a-9a1e-c64ed9df82bf,694.279,True,3370.172,True,2179.198,3.3742
+random,205,1,True,200,Apache/2.2.15 (CentOS),0351811b-af70-4662-888e-8de7d86fd2f5,308.451,True,2117.959,True,1701.743,2.1215
+random,205,2,True,200,Apache/2.2.15 (CentOS),ab14ff16-debd-454c-bd9b-09ee5429a8f5,288.456,True,2704.568,True,1036.616,2.708
+random,206,0,True,200,Apache/2.4.29 (Ubuntu),8b8f6025-c219-4bf9-92ea-571b35c8513d,1101.02,True,3345.544,True,1256.403,3.3492
+random,206,1,True,200,Apache/2.4.29 (Ubuntu),f994e8fa-9baa-43c1-9edc-4aefc42e1e21,664.461,True,2572.192,True,1487.815,2.5762
+random,206,2,True,200,nginx/1.14.0 (Ubuntu),33c1c320-0571-48da-987c-512c79c5b236,273.533,True,2274.595,True,1142.074,2.2794
+rule_based,201,0,True,200,Apache/2.4.29 (Ubuntu),3b76e512-bd7f-43a1-b0ee-22ce342749c2,1389.559,True,4630.818,True,3720.615,4.6355
+rule_based,201,1,True,200,Apache/2.4.29 (Ubuntu),9d392e23-768e-400a-8214-66f31f6997a1,706.739,True,3635.649,True,2781.858,3.6399
+rule_based,201,2,True,200,Apache/2.4.29 (Ubuntu),6af8ba9f-7bc2-417d-ad01-9a3c845b653b,682.833,True,3715.053,True,3047.858,3.7203
+rule_based,202,0,True,200,Apache/2.4.29 (Ubuntu),6158e7e1-eac7-4cc1-991f-c91a20e8369b,1202.108,True,4317.616,True,3356.292,4.3229
+rule_based,202,1,True,200,Apache/2.4.29 (Ubuntu),67cf392d-c939-472c-9f86-4468896406b6,673.989,True,3310.381,True,2509.672,3.3146
+rule_based,202,2,True,200,Apache/2.4.29 (Ubuntu),06a9c299-f8f3-432a-9005-00ddfa9bd589,667.502,True,3312.743,True,2523.072,3.3168
+rule_based,203,0,True,200,Apache/2.4.29 (Ubuntu),0a74cc45-8ded-46f1-8555-0603fdcccf9f,1044.884,True,4055.21,True,2783.707,4.059
+rule_based,203,1,True,200,Apache/2.4.29 (Ubuntu),371496e0-8cc3-491d-81af-73670da3301d,631.699,True,2991.083,True,2246.868,2.995
+rule_based,203,2,True,200,Apache/2.4.29 (Ubuntu),d3ceccf2-75a9-4b6b-a182-76b5ddb841a1,641.41,True,3043.838,True,2126.749,3.0475
+rule_based,204,0,True,200,Apache/2.4.29 (Ubuntu),5421e4fd-dff8-4572-bc4c-35ed6e07c7c0,1031.118,True,4045.86,True,2776.748,4.0498
+rule_based,204,1,True,200,Apache/2.4.29 (Ubuntu),fdc61748-60f4-46e9-b150-d61e481a4340,639.099,True,3054.486,True,2131.351,3.0579
+rule_based,204,2,True,200,Apache/2.4.29 (Ubuntu),096e57f1-ffa2-4768-ad51-2154f8b0db15,653.178,True,3048.047,True,2144.1,3.0516
+rule_based,205,0,True,200,Apache/2.4.29 (Ubuntu),ef528a75-b3a1-4260-bb74-e541ad15b6cd,1046.083,True,4077.026,True,2797.0,4.0807
+rule_based,205,1,True,200,Apache/2.4.29 (Ubuntu),c5f3e395-3e41-48a9-a418-f87f7acc9e42,642.88,True,3012.359,True,2128.268,3.0156
+rule_based,205,2,True,200,Apache/2.4.29 (Ubuntu),46c92a18-d9e0-4a5b-827e-b8be36657e81,645.553,True,3014.802,True,2154.59,3.0178
+rule_based,206,0,True,200,Apache/2.4.29 (Ubuntu),31471ac1-3092-4e43-855c-3eaedda730cd,1072.834,True,4115.675,True,2579.829,4.1192
+rule_based,206,1,True,200,Apache/2.4.29 (Ubuntu),b7c85725-ffec-4cf7-ad75-e40252809ed4,643.557,True,2972.856,True,2138.415,2.976
+rule_based,206,2,True,200,Apache/2.4.29 (Ubuntu),044e3761-644d-426d-bf97-32ada663466e,650.8,True,3061.031,True,2173.277,3.065
+adaptive_cmarl,201,0,True,200,Apache/2.2.15 (CentOS),499ff982-169b-468a-ad3f-780e6e5f3a14,694.899,True,3575.405,True,2629.917,3.5789
+adaptive_cmarl,201,1,True,200,Apache/2.4.52 (Ubuntu),9799e261-59d0-427e-9958-4256d77acb95,637.958,True,2834.742,True,1507.895,2.8382
+adaptive_cmarl,201,2,True,200,Apache/2.4.52 (Ubuntu),62432d83-2e1c-43fb-816d-1e129fc9e7d5,650.774,True,2587.234,True,2138.366,2.5901
+adaptive_cmarl,202,0,True,200,Apache/2.4.52 (Ubuntu),be7157c5-54eb-416e-9f5b-fb04846bcb0f,1050.793,True,4066.869,True,2540.933,4.0709
+adaptive_cmarl,202,1,True,200,Apache/2.4.52 (Ubuntu),d07c229a-e490-4890-a15c-1199df7ff2a5,670.382,True,2993.873,True,1943.256,2.9978
+adaptive_cmarl,202,2,True,200,Apache/2.4.52 (Ubuntu),51eaded1-c666-401b-8390-6b6145695e5a,444.382,True,3011.703,True,2158.786,3.0156
+adaptive_cmarl,203,0,True,200,Apache/2.4.52 (Ubuntu),99ff4a39-36ac-454e-858f-13635577a94f,1133.316,True,3588.56,True,2849.908,3.5926
+adaptive_cmarl,203,1,True,200,Apache/2.4.52 (Ubuntu),0eb3b5dc-e606-400e-9bc7-748de0b1ddc4,632.78,True,2908.889,True,1769.384,2.913
+adaptive_cmarl,203,2,True,200,Apache/2.4.52 (Ubuntu),fd4efec4-9551-42b7-9fb3-c838a5215671,647.007,True,3021.442,True,1935.004,3.0252
+adaptive_cmarl,204,0,True,200,Apache/2.4.52 (Ubuntu),f79d5d62-4844-4161-99b0-a23ae05b903b,1046.241,True,3836.107,True,2178.843,3.8419
+adaptive_cmarl,204,1,True,200,Apache/2.4.52 (Ubuntu),e063d3d0-52e0-44de-92ad-ea4d12fb9ff8,639.7,True,3046.597,True,1796.721,3.0507
+adaptive_cmarl,204,2,True,200,Apache/2.4.52 (Ubuntu),e1058c50-209a-41df-baa2-51fa8a71d9f6,650.0,True,3027.872,True,2128.575,3.031
+adaptive_cmarl,205,0,True,200,Apache/2.4.52 (Ubuntu),a6fe6a0c-eaab-4a90-8512-e99309e92a6d,1096.347,True,4144.401,True,2213.395,4.1482
+adaptive_cmarl,205,1,True,200,Apache/2.4.52 (Ubuntu),0793e45d-179f-4b1c-a59f-7caa0a7e441b,647.941,True,2925.189,True,1909.795,2.9283
+adaptive_cmarl,205,2,True,200,Apache/2.2.15 (CentOS),1830df26-09aa-4d73-8131-a9840a752233,286.581,True,3123.064,True,1492.38,3.1262
+adaptive_cmarl,206,0,True,200,Apache/2.4.52 (Ubuntu),4aa415dd-a2fb-4853-be9e-07f4897021fe,1027.547,True,4044.447,True,2417.692,4.048
+adaptive_cmarl,206,1,True,200,Apache/2.2.15 (CentOS),f0a04543-e955-43d0-80a3-b10a6429bd7e,278.099,True,2981.415,True,2105.629,2.9847
+adaptive_cmarl,206,2,True,200,Apache/2.4.52 (Ubuntu),433928f1-dc61-4893-8b1c-8639b660624c,640.598,True,2961.106,True,1944.889,2.9644

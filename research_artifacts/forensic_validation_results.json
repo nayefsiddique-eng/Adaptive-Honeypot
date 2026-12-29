@@ -1,0 +1,63 @@
+{
+  "total_cases": 7,
+  "all_passed": true,
+  "cases": [
+    {
+      "test_case": "concurrent_append_and_checkpoint",
+      "expected_valid": true,
+      "observed_valid": true,
+      "detected": true,
+      "error_count": 0,
+      "sample_error": ""
+    },
+    {
+      "test_case": "modification",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 1,
+      "sample_error": "Column/canonical payload mismatch at seq=3"
+    },
+    {
+      "test_case": "deletion",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 6,
+      "sample_error": "Sequence mismatch at id=5: expected 4, got 5"
+    },
+    {
+      "test_case": "duplication",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 4,
+      "sample_error": "Sequence mismatch at id=9: expected 9, got 99"
+    },
+    {
+      "test_case": "reordering",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 4,
+      "sample_error": "Sequence mismatch at id=2: expected 2, got 3"
+    },
+    {
+      "test_case": "truncation",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 3,
+      "sample_error": "Checkpoint id=1 tail_hash mismatch for seq=8"
+    },
+    {
+      "test_case": "complete_chain_replacement",
+      "expected_valid": false,
+      "observed_valid": false,
+      "detected": true,
+      "error_count": 2,
+      "sample_error": "internal_only_valid=True; external=External checkpoint head_hash mismatch at seq=1 (possible chain replacement)"
+    }
+  ],
+  "limitation_note": "In-process SHA-256 hash chaining with process-local threading.Lock provides tamper detection, not tamper prevention. Complete chain replacement is only detectable when checkpoints are exported/anchored externally."
+}

@@ -1,0 +1,8 @@
+test_case,expected_valid,observed_valid,detected,error_count,sample_error
+concurrent_append_and_checkpoint,True,True,True,0,
+modification,False,False,True,1,Column/canonical payload mismatch at seq=3
+deletion,False,False,True,6,"Sequence mismatch at id=5: expected 4, got 5"
+duplication,False,False,True,4,"Sequence mismatch at id=9: expected 9, got 99"
+reordering,False,False,True,4,"Sequence mismatch at id=2: expected 2, got 3"
+truncation,False,False,True,3,Checkpoint id=1 tail_hash mismatch for seq=8
+complete_chain_replacement,False,False,True,2,internal_only_valid=True; external=External checkpoint head_hash mismatch at seq=1 (possible chain replacement)

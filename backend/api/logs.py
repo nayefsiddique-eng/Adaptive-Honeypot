@@ -1,3 +1,5 @@
+import os
+import random as _random
 import time
 import hashlib
 import logging
@@ -207,15 +209,52 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
         prev_profile_val = session.honeypot_state or "default"
         prev_risk_val = session.risk_score or 0.0
 
-        from backend.core.decision_engine import AutonomousDecisionEngine
+        from backend.core.decision_engine import (
+            AutonomousDecisionEngine,
+            DECEPTION_PROFILES,
+            get_deception_profile,
+        )
+        policy_mode = os.environ.get("PRAETOR_POLICY_MODE", "adaptive_cmarl").strip().lower()
         decision_engine = AutonomousDecisionEngine(db)
         decision_eval = decision_engine.evaluate_decision_state(
             req.ip_address, session_id, attack_type, confidence,
             prev_profile=prev_profile_val, prev_risk=prev_risk_val
         )
 
-        action_str = decision_eval["recommended_strategy"]
-        selected = decision_eval["agents_decisions"]
+        if policy_mode == "static":
+            profile_key = "unknown"
+            level = "low"
+            action_str = f"{profile_key}:{level}"
+            selected = {"network": level, "service": profile_key, "intel": "log_keystrokes"}
+            profile = get_deception_profile(profile_key)
+            decision_eval["recommended_strategy"] = action_str
+            decision_eval["agents_decisions"] = selected
+            decision_eval["profile_details"] = profile
+        elif policy_mode == "random":
+            seed_val = int(os.environ.get("PRAETOR_POLICY_SEED", "42"))
+            rng = _random.Random(seed_val + (reputation.attack_count or 0))
+            profile_key = rng.choice(sorted(DECEPTION_PROFILES.keys()))
+            level = rng.choice(["low", "medium", "high"])
+            action_str = f"{profile_key}:{level}"
+            selected = {"network": level, "service": profile_key, "intel": "log_keystrokes"}
+            profile = get_deception_profile(profile_key)
+            decision_eval["recommended_strategy"] = action_str
+            decision_eval["agents_decisions"] = selected
+            decision_eval["profile_details"] = profile
+        elif policy_mode == "rule_based":
+            profile_key = attack_type if attack_type in DECEPTION_PROFILES else "unknown"
+            level = "high" if risk_score >= 80 else "medium" if risk_score >= 50 else "low"
+            action_str = f"{profile_key}:{level}"
+            selected = {"network": level, "service": profile_key, "intel": "enrich_metadata"}
+            profile = get_deception_profile(profile_key)
+            decision_eval["recommended_strategy"] = action_str
+            decision_eval["agents_decisions"] = selected
+            decision_eval["profile_details"] = profile
+        else:
+            action_str = decision_eval["recommended_strategy"]
+            selected = decision_eval["agents_decisions"]
+            profile = decision_eval["profile_details"]
+
         policy_confidence = decision_eval["confidence_score"]
         state_str = serialize_state(attack_type, get_history_bucket(reputation.total_sessions), current_level)
 
@@ -227,8 +266,6 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
         parts = action_str.split(":")
         profile_key = parts[0]
         level = parts[1] if len(parts) > 1 else "low"
-
-        profile = decision_eval["profile_details"]
 
         action_map = {"low": "monitor", "medium": "active_deception", "high": "full_deception"}
         deception = {
