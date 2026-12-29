@@ -17,6 +17,7 @@ that data; the pipeline itself is untouched.
 import asyncio
 import logging
 import os
+import time
 from datetime import datetime, timezone
 
 # asyncssh and httpx are optional at import time so that tests can import
@@ -126,11 +127,14 @@ if _HAS_ASYNCSSH:
         def password_auth_supported(self) -> bool:
             return True
 
-        def validate_password(self, username: str, password: str) -> bool:
+        async def validate_password(self, username: str, password: str) -> bool:
             self.attempt_count += 1
             accepted = (username, password) in WEAK_CREDENTIALS
 
-            asyncio.create_task(report_event(
+            from backend.honeypot.internal_client import acknowledge_auth_outcome
+
+            started_at = time.perf_counter()
+            policy = await report_event_with_policy(
                 self.peer_ip, LISTEN_PORT,
                 f"{username}:{password}",
                 {
@@ -138,7 +142,12 @@ if _HAS_ASYNCSSH:
                     "accepted": accepted,
                     "attempt_number": self.attempt_count,
                 },
-            ))
+            )
+            # This is the local callback result, not proof of a client-received packet.
+            client = await get_http_client()
+            await acknowledge_auth_outcome(
+                client, BACKEND_INGEST_URL, policy, "ssh", accepted, started_at, logger
+            )
 
             logger.info(f"[AUTH] {self.peer_ip} tried {username}:[REDACTED] -> {'ACCEPTED' if accepted else 'rejected'}")
             return accepted

@@ -80,6 +80,17 @@ def test_evidence_correlation_checkpoint_and_verify_via_api(tmp_path, monkeypatc
         assert ack.status_code == 200
         assert ack.json()["evidence_seq"] == 2
 
+        # Check rejected unknown, mismatched and repeated acknowledgements.
+        original = {
+            "decision_id": data["decision_id"], "session_id": data["session_id"],
+            "event_id": data["event_id"], "protocol": "http", "applied_profile": "test",
+            "raw_payload_hash": data["raw_payload_hash"], "observed_response_hash": "a" * 64,
+        }
+        assert client.post("/api/logs/ack", json={**original, "decision_id": "unknown"}).status_code == 404
+        for bad in ({"session_id": "wrong"}, {"event_id": -1}, {"protocol": "ssh"}, {"raw_payload_hash": "wrong"}):
+            assert client.post("/api/logs/ack", json={**original, **bad}).status_code == 409
+        assert client.post("/api/logs/ack", json=original).status_code == 409
+
         cp = client.post("/api/logs/evidence/checkpoint", headers={"X-Management-Key": "ev-key-123"})
         assert cp.status_code == 200
         assert cp.json()["checkpoint"]["record_count"] == 2

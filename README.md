@@ -160,6 +160,10 @@ python scripts/run_research_evaluation.py
 
 # 4. Run full loopback integration verification (SSH, HTTP, Telnet, auth, dashboard, persistence)
 python scripts/verify_loopback.py
+
+# 5. Reproduce Phase 4 correlation & forensic evidence verification (24 matched seeds, 96 trials)
+python scripts/run_phase4_correlation.py --out research_artifacts/phase4_reproduced/praetor_matched --blocks 24 --bundles 1 --first-seed 3001
+python scripts/analyze_phase4_correlation.py --praetor research_artifacts/phase4_reproduced/praetor_matched --cowrie /path/to/cowrie_matched --output research_artifacts/phase4_reproduced/analysis --blocks 24
 ```
 
 ### 5. Key Environment Variables & Responsible Deployment

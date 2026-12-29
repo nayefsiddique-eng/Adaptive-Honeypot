@@ -4,6 +4,7 @@ import time
 import hashlib
 import logging
 import uuid
+import threading
 from datetime import datetime, timedelta, UTC
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -18,7 +19,7 @@ from backend.core.evidence_integrity import (
     sha256_text,
     verify_evidence_chain,
 )
-from backend.models.evidence import PolicyAcknowledgement
+from backend.models.evidence import EvidenceRecord, PolicyAcknowledgement
 
 logger = logging.getLogger(__name__)
 from backend.models.attack import AttackLog
@@ -403,9 +404,29 @@ class PolicyAckRequest(BaseModel):
     ack_latency_ms: float = 0.0
 
 
+_ACK_LOCK = threading.Lock()
+
+
 @router.post("/ack")
 def acknowledge_policy(req: PolicyAckRequest, db: Session = Depends(get_db)):
     """Record explicit decoy policy-application acknowledgement and append to evidence chain."""
+    # This lock protects identity validation and a single-worker atomic append.
+    with _ACK_LOCK:
+        decision = db.query(EvidenceRecord).filter_by(
+            record_type="decision", decision_id=req.decision_id
+        ).one_or_none()
+        if decision is None:
+            raise HTTPException(status_code=404, detail="Unknown decision")
+        identity = (req.session_id, req.event_id, req.protocol.lower(), req.raw_payload_hash)
+        expected = (decision.session_id, decision.event_id, decision.protocol, decision.raw_payload_hash)
+        if identity != expected:
+            raise HTTPException(status_code=409, detail="Decision identity mismatch")
+        if db.query(PolicyAcknowledgement).filter_by(decision_id=req.decision_id).first():
+            raise HTTPException(status_code=409, detail="Decision already acknowledged")
+        return _append_ack(req, db)
+
+
+def _append_ack(req: PolicyAckRequest, db: Session):
     try:
         ack = PolicyAcknowledgement(
             decision_id=req.decision_id,
@@ -423,9 +444,8 @@ def acknowledge_policy(req: PolicyAckRequest, db: Session = Depends(get_db)):
             timing_scope=req.timing_scope,
             ack_latency_ms=req.ack_latency_ms,
         )
+        # The evidence append commits the pending acknowledgement and chain row together.
         db.add(ack)
-        db.commit()
-        db.refresh(ack)
 
         applied_policy_hash = sha256_text(canonical_json({
             "decision_id": req.decision_id,
@@ -449,6 +469,7 @@ def acknowledge_policy(req: PolicyAckRequest, db: Session = Depends(get_db)):
             fallback_used=req.fallback_used,
             timing_scope=req.timing_scope,
         )
+        db.refresh(ack)
         return {
             "status": "acknowledged",
             "ack_id": ack.id,

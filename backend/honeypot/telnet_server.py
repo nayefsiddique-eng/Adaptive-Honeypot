@@ -18,6 +18,7 @@ import httpx
 
 from backend.honeypot.fake_filesystem import FakeFilesystem, HOSTNAME
 from backend.honeypot.internal_client import (
+    acknowledge_auth_outcome,
     create_ingest_client,
     report_event_and_get_policy,
     send_policy_ack,
@@ -115,7 +116,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             login_attempts += 1
             accepted = (username, password) in WEAK_CREDENTIALS or (username == "admin" and password == "admin")
 
-            asyncio.create_task(report_event(
+            started_at = time.perf_counter()
+            policy = await report_event_with_policy(
                 client_ip, LISTEN_PORT,
                 f"{username}:{password}",
                 {
@@ -124,16 +126,21 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
                     "attempt_number": login_attempts,
                     "username": username,
                 }
-            ))
+            )
 
             if accepted:
                 writer.write(b"\r\nAccess granted.\r\n\r\n")
-                await writer.drain()
-                break
             else:
                 writer.write(b"\r\nLogin incorrect\r\n")
-                writer.write(f"{HOSTNAME} login: ".encode("utf-8"))
-                await writer.drain()
+                if login_attempts < 3:
+                    writer.write(f"{HOSTNAME} login: ".encode("utf-8"))
+            await writer.drain()
+            client = await get_http_client()
+            await acknowledge_auth_outcome(
+                client, BACKEND_INGEST_URL, policy, "telnet", accepted, started_at, logger
+            )
+            if accepted:
+                break
 
         if login_attempts >= 3 and not ((username, password) in WEAK_CREDENTIALS or (username == "admin" and password == "admin")):
             writer.write(b"\r\nToo many login failures.\r\n")

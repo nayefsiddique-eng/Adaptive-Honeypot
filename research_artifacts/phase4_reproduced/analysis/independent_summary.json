@@ -1,0 +1,67 @@
+{
+  "static": {
+    "blocks": 24,
+    "planned_decisions": 264,
+    "correlated": 264,
+    "auth_expected": 96,
+    "auth_matched": 96,
+    "command_expected": 144,
+    "command_matched": 144,
+    "http_expected": 24,
+    "http_matched": 24,
+    "complete_shared_blocks": 24,
+    "all_success_two_sided_95_lower_bound_if_independent": 0.8575264022774743
+  },
+  "random": {
+    "blocks": 24,
+    "planned_decisions": 264,
+    "correlated": 264,
+    "auth_expected": 96,
+    "auth_matched": 96,
+    "command_expected": 144,
+    "command_matched": 144,
+    "http_expected": 24,
+    "http_matched": 24,
+    "complete_shared_blocks": 24,
+    "all_success_two_sided_95_lower_bound_if_independent": 0.8575264022774743
+  },
+  "rule_based": {
+    "blocks": 24,
+    "planned_decisions": 264,
+    "correlated": 264,
+    "auth_expected": 96,
+    "auth_matched": 96,
+    "command_expected": 144,
+    "command_matched": 144,
+    "http_expected": 24,
+    "http_matched": 24,
+    "complete_shared_blocks": 24,
+    "all_success_two_sided_95_lower_bound_if_independent": 0.8575264022774743
+  },
+  "adaptive_cmarl": {
+    "blocks": 24,
+    "planned_decisions": 264,
+    "correlated": 264,
+    "auth_expected": 96,
+    "auth_matched": 96,
+    "command_expected": 144,
+    "command_matched": 144,
+    "http_expected": 24,
+    "http_matched": 24,
+    "complete_shared_blocks": 24,
+    "all_success_two_sided_95_lower_bound_if_independent": 0.8575264022774743
+  },
+  "cowrie_3.1.14": {
+    "blocks": 24,
+    "planned_decisions": null,
+    "correlated": null,
+    "auth_expected": 96,
+    "auth_matched": 96,
+    "command_expected": 144,
+    "command_matched": 144,
+    "http_expected": null,
+    "http_matched": null,
+    "complete_shared_blocks": 24,
+    "all_success_two_sided_95_lower_bound_if_independent": 0.8575264022774743
+  }
+}

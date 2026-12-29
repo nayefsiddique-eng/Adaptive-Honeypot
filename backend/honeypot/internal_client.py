@@ -294,3 +294,41 @@ async def send_policy_ack(
             exc,
         )
         return False
+
+
+def auth_outcome_hash(protocol: str, accepted: bool) -> str:
+    """Hash a canonical logical authentication outcome, not encrypted wire bytes."""
+    return sha256_response(f"auth-outcome-v1|{protocol.lower()}|{'accepted' if accepted else 'rejected'}")
+
+
+async def acknowledge_auth_outcome(
+    client: httpx.AsyncClient,
+    ingest_url: str,
+    policy: dict,
+    protocol: str,
+    accepted: bool,
+    started_at: float,
+    service_logger: logging.Logger,
+) -> bool:
+    """Record a locally decided login without claiming application of an RL profile."""
+    return await send_policy_ack(
+        client, ingest_url,
+        {
+            "decision_id": policy["decision_id"],
+            "session_id": policy["session_id"],
+            "event_id": policy["event_id"],
+            "protocol": protocol,
+            "applied_profile": "local_auth",
+            "applied_level": "not_applicable",
+            "applied_delay_ms": 0,
+            "applied_banner": None,
+            "applied_decoy_files": [],
+            "fallback_used": policy["fallback_used"],
+            "fallback_reason": policy["fallback_reason"],
+            "raw_payload_hash": policy["raw_payload_hash"],
+            "observed_response_hash": auth_outcome_hash(protocol, accepted),
+            "timing_scope": "local_auth_outcome",
+            "ack_latency_ms": round((time.perf_counter() - started_at) * 1000, 3),
+        },
+        service_logger, protocol.upper(),
+    )
