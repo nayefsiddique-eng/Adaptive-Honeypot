@@ -17,9 +17,19 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
+def register_models():
+    """Import all ORM models so SQLAlchemy Base.metadata knows every table."""
+    from backend.models import attack, session, reputation, policy  # noqa: F401
+
+
+def create_schema(bind_engine=None):
+    """Register all ORM models and create tables on the target engine."""
+    register_models()
+    Base.metadata.create_all(bind=bind_engine or engine)
+
+
 def init_db():
-    from backend.models import attack, session, reputation, policy  # noqa
-    Base.metadata.create_all(bind=engine)
+    create_schema(engine)
     migrate_db()
 
 def migrate_db():

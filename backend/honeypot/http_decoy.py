@@ -14,8 +14,16 @@ is reported in real-time to the PRAETOR backend API at /api/logs/ingest.
 import asyncio
 import logging
 import os
+import time
 from aiohttp import web
 import httpx
+
+from backend.honeypot.internal_client import (
+    create_ingest_client,
+    report_event_and_get_policy,
+    send_policy_ack,
+    sha256_response,
+)
 
 logger = logging.getLogger("http_honeypot")
 logging.basicConfig(level=logging.INFO)
@@ -24,28 +32,50 @@ LISTEN_PORT = int(os.environ.get("HONEYPOT_HTTP_PORT", 8080))
 BACKEND_INGEST_URL = os.environ.get("BACKEND_INGEST_URL", "http://127.0.0.1:8000/api/logs/ingest")
 
 _http_client: httpx.AsyncClient | None = None
+_http_client_url: str | None = None
+_last_policy_epoch: int = 0
 
 
 async def get_http_client() -> httpx.AsyncClient:
-    global _http_client
-    if _http_client is None:
-        _http_client = httpx.AsyncClient(timeout=3.0)
+    global _http_client, _http_client_url
+    if _http_client is None or _http_client_url != BACKEND_INGEST_URL:
+        if _http_client is not None:
+            await _http_client.aclose()
+        _http_client = create_ingest_client(BACKEND_INGEST_URL, timeout=1.5)
+        _http_client_url = BACKEND_INGEST_URL
     return _http_client
 
 
-async def report_event(ip: str, port: int, payload: str, metadata: dict):
-    """Report HTTP decoy event to PRAETOR ingestion pipeline."""
-    try:
-        client = await get_http_client()
-        await client.post(BACKEND_INGEST_URL, json={
+async def report_event_with_policy(ip: str, port: int, payload: str, metadata: dict) -> dict:
+    """Report HTTP decoy event and return validated policy envelope (current-interaction scope)."""
+    global _last_policy_epoch
+    client = await get_http_client()
+    policy = await report_event_and_get_policy(
+        client,
+        BACKEND_INGEST_URL,
+        {
             "ip_address": ip,
             "port": port,
             "protocol": "http",
             "payload": payload,
             "metadata": metadata,
-        })
-    except Exception as e:
-        logger.warning(f"Failed to report HTTP event to backend ({BACKEND_INGEST_URL}): {e}")
+        },
+        logger,
+        "HTTP",
+        min_epoch=_last_policy_epoch,
+    )
+    if not policy["fallback_used"] and policy["policy_epoch"] > _last_policy_epoch:
+        _last_policy_epoch = policy["policy_epoch"]
+    return policy
+
+
+async def report_event(ip: str, port: int, payload: str, metadata: dict) -> bool:
+    """Report HTTP decoy event to PRAETOR ingestion pipeline."""
+    policy = await report_event_with_policy(ip, port, payload, metadata)
+    return not policy["fallback_used"] or policy["fallback_reason"] not in {
+        "http_status_error",
+        "transport_error",
+    }
 
 
 # HTML Decoy Templates
@@ -125,8 +155,6 @@ async def handle_request(request: web.Request) -> web.Response:
     }
 
     # Route-specific decoy responses and classification flags
-    headers = {"Server": "Apache/2.4.52 (Ubuntu)"}
-    
     suspicious_paths = [
         "/.env", "/config.env", "/admin", "/login", "/wp-login.php",
         "/phpmyadmin", "/actuator", "/server-status", "/wp-config.php", "/config.yaml",
@@ -134,21 +162,6 @@ async def handle_request(request: web.Request) -> web.Response:
     ]
     if any(sp in path for sp in suspicious_paths):
         metadata["event"] = "reconnaissance" if method == "GET" else "exploit_attempt"
-        if path in ["/.env", "/config.env", "/wp-config.php", "/config.yaml"]:
-            asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-            return web.Response(text=DECOY_ENV_TEXT, content_type="text/plain", status=200, headers=headers)
-        elif path == "/server-status":
-            asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-            return web.Response(text="Apache Server Status for prod-web-03 (freeway.internal)\nServer Version: Apache/2.4.52 (Ubuntu)\nServer Built: 2024-03-12T00:00:00\nTotal accesses: 14201 - Total Traffic: 84.2 MB\nCPU Usage: u.42 s.12 cu0 cs0 - .015% CPU load\n.0454 requests/sec - 279 B/second - 6.1 kB/request\n1 requests currently being processed, 49 idle workers\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\n", content_type="text/plain", status=200, headers=headers)
-        elif path == "/actuator":
-            asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-            return web.Response(text='{"_links":{"self":{"href":"http://localhost:8080/actuator","templated":false},"health":{"href":"http://localhost:8080/actuator/health","templated":false},"info":{"href":"http://localhost:8080/actuator/info","templated":false}}}', content_type="application/json", status=200, headers=headers)
-        elif path == "/robots.txt":
-            asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-            return web.Response(text="User-agent: *\nDisallow: /admin/\nDisallow: /login/\nDisallow: /.env\nDisallow: /backup/\n", content_type="text/plain", status=200, headers=headers)
-        elif path in ["/api", "/api/v1"]:
-            asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-            return web.Response(text='{"status":"online","version":"v1.4.2","environment":"production"}', content_type="application/json", status=200, headers=headers)
 
     if path in ["/login", "/admin/login", "/admin", "/wp-login.php"] and method == "POST":
         post_data = {}
@@ -161,18 +174,102 @@ async def handle_request(request: web.Request) -> web.Response:
         metadata["event"] = "login_attempt"
         metadata["username"] = user
         metadata["password"] = pwd
-        asyncio.create_task(report_event(client_ip, LISTEN_PORT, f"login:{user}:{pwd}", metadata))
-        # Return realistic 401 Unauthorized decoy response
-        return web.Response(text=LOGIN_HTML.replace("Authenticate", "Invalid Credentials"), content_type="text/html", status=401, headers=headers)
-
+        report_payload = f"login:{user}:{pwd}"
     elif "eval-stdin.php" in path or "phpunit" in path:
         metadata["event"] = "exploit_attempt"
-        asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-        return web.Response(text="Status: OK", content_type="text/plain", status=200, headers=headers)
-
+        report_payload = full_payload
     else:
-        asyncio.create_task(report_event(client_ip, LISTEN_PORT, full_payload, metadata))
-        return web.Response(text=LOGIN_HTML, content_type="text/html", status=200, headers=headers)
+        report_payload = full_payload
+
+    t_ack_start = time.perf_counter()
+    policy_env = await report_event_with_policy(client_ip, LISTEN_PORT, report_payload, metadata)
+    deception = policy_env["deception"]
+
+    # Actuate adaptive policy on the CURRENT HTTP interaction:
+    # 1. Server banner (experimental correlation header disabled by default)
+    applied_banner = deception.get("fake_banners", {}).get("http", "Apache/2.4.52 (Ubuntu)")
+    headers = {
+        "Server": applied_banner,
+    }
+    if os.environ.get("PRAETOR_EXPOSE_CORRELATION_HEADERS", "0") == "1":
+        headers["X-PRAETOR-Decision-Id"] = policy_env["decision_id"]
+
+    # 2. Bounded response delay
+    delay_ms = int(deception.get("response_delay_ms", 0))
+    if delay_ms > 0:
+        await asyncio.sleep(delay_ms / 1000.0)
+
+    # 3. Dynamic decoy file routes + static decoy endpoints
+    decoy_files = [str(f).lstrip("/") for f in deception.get("decoy_files", [])]
+    clean_path = path.lstrip("/")
+    if clean_path and clean_path in decoy_files:
+        body_out = f"# PRAETOR synthetic decoy artifact: {clean_path}\n"
+        content_type = "text/plain"
+        status_code = 200
+    elif path in ["/.env", "/config.env", "/wp-config.php", "/config.yaml"]:
+        body_out = DECOY_ENV_TEXT
+        content_type = "text/plain"
+        status_code = 200
+    elif path == "/server-status":
+        body_out = "Apache Server Status for prod-web-03 (freeway.internal)\nServer Version: Apache/2.4.52 (Ubuntu)\nServer Built: 2024-03-12T00:00:00\nTotal accesses: 14201 - Total Traffic: 84.2 MB\nCPU Usage: u.42 s.12 cu0 cs0 - .015% CPU load\n.0454 requests/sec - 279 B/second - 6.1 kB/request\n1 requests currently being processed, 49 idle workers\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\n"
+        content_type = "text/plain"
+        status_code = 200
+    elif path == "/actuator":
+        body_out = '{"_links":{"self":{"href":"http://localhost:8080/actuator","templated":false},"health":{"href":"http://localhost:8080/actuator/health","templated":false},"info":{"href":"http://localhost:8080/actuator/info","templated":false}}}'
+        content_type = "application/json"
+        status_code = 200
+    elif path == "/robots.txt":
+        body_out = "User-agent: *\nDisallow: /admin/\nDisallow: /login/\nDisallow: /.env\nDisallow: /backup/\n"
+        content_type = "text/plain"
+        status_code = 200
+    elif path in ["/api", "/api/v1"]:
+        body_out = '{"status":"online","version":"v1.4.2","environment":"production"}'
+        content_type = "application/json"
+        status_code = 200
+    elif path in ["/login", "/admin/login", "/admin", "/wp-login.php"] and method == "POST":
+        if deception.get("fake_credentials_accepted"):
+            body_out = "<html><body><h2>Authenticated</h2><p>Session initialized.</p></body></html>"
+            status_code = 200
+        else:
+            body_out = LOGIN_HTML.replace("Authenticate", "Invalid Credentials")
+            status_code = 401
+        content_type = "text/html"
+    elif "eval-stdin.php" in path or "phpunit" in path:
+        body_out = "Status: OK"
+        content_type = "text/plain"
+        status_code = 200
+    else:
+        body_out = LOGIN_HTML
+        content_type = "text/html"
+        status_code = 200
+
+    observed_hash = sha256_response(f"{status_code}|{applied_banner}|{body_out}")
+    ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
+    client = await get_http_client()
+    asyncio.create_task(send_policy_ack(
+        client,
+        BACKEND_INGEST_URL,
+        {
+            "decision_id": policy_env["decision_id"],
+            "session_id": policy_env["session_id"],
+            "event_id": policy_env["event_id"],
+            "protocol": "http",
+            "applied_profile": policy_env["profile"],
+            "applied_level": deception.get("interaction_level", "low"),
+            "applied_delay_ms": delay_ms,
+            "applied_banner": applied_banner,
+            "applied_decoy_files": decoy_files,
+            "fallback_used": policy_env["fallback_used"],
+            "fallback_reason": policy_env["fallback_reason"],
+            "raw_payload_hash": policy_env["raw_payload_hash"],
+            "observed_response_hash": observed_hash,
+            "timing_scope": "current_interaction",
+            "ack_latency_ms": ack_latency_ms,
+        },
+        logger,
+        "HTTP",
+    ))
+    return web.Response(text=body_out, content_type=content_type, status=status_code, headers=headers)
 
 
 async def main():

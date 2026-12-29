@@ -1,14 +1,11 @@
 ﻿"""
-PRAETOR realistic synthetic security telemetry generator.
+PRAETOR experimental session-level synthetic telemetry generator.
 
-Design goals:
-- No target-derived binary flags.
-- Overlapping feature distributions.
-- Benign-looking noise inside attack classes.
-- Attack-like signals inside benign/unknown traffic.
-- Stratified train/test split performed AFTER generation.
-- Fixed seed for reproducibility.
-- Group identifiers prevent duplicate leakage.
+IMPORTANT SCOPE NOTE:
+This generator uses an experimental 15-feature, 9-class session-level schema
+(`praetor-experimental-session-v1`). It is NOT compatible with, and does NOT
+validate, the deployed 23-feature, 8-class per-event runtime classifier
+(`praetor-runtime-v1`). Synthetic data only; not validated on real traffic.
 """
 
 from __future__ import annotations

@@ -88,33 +88,36 @@ flowchart TB
 
 ## Scientific Benchmark & Empirical Evaluation
 
-### 1. Deception Baseline Comparison
+> **Scope Disclosure:** All metrics below are from **isolated loopback tests** and **synthetic simulations**. They do not represent live Internet attack traffic or real-world detection accuracy.
 
-| Environment Profile | Mean Dwell Time (s) | Median Dwell Time (s) | Std Dev | 95% CI |
+### 1. Isolated Replay Deception Comparison (10 Seeds × 100 Episodes)
+
+Reproducible via `python scripts/run_research_evaluation.py` (config: [`validation/research_eval_config.json`](validation/research_eval_config.json), raw output: [`validation/research_evaluation_results.json`](validation/research_evaluation_results.json)):
+
+| Policy | Distinct Telemetry Items (Mean ± Std) | 95% CI | Active Interaction (s) | Artificial Delay (s) |
 |---|:---:|:---:|:---:|:---:|
-| Static Honeypot | 17.12 | 17.35 | 4.33 | (15.56, 18.67) |
-| Random Deception | 27.61 | 25.50 | 10.15 | (23.98, 31.24) |
-| No Deception | 2.70 | 2.49 | 1.37 | (2.21, 3.19) |
-| **PRAETOR (CMARL)** | **122.83** | **124.36** | **31.84** | **(111.43, 134.22)** |
+| `static` (`unknown:low`) | 2.738 ± 0.108 | (2.671, 2.805) | 1.833 | 0.000 |
+| `random` | 4.619 ± 0.330 | (4.415, 4.824) | 1.865 | 1.212 |
+| `rule_based` | 5.235 ± 0.356 | (5.015, 5.456) | 1.873 | 0.890 |
+| `adaptive_cmarl` | 5.180 ± 0.324 | (4.979, 5.381) | 1.881 | 2.726 |
 
-### 2. Platform Ablation Metrics
+Both `rule_based` and `adaptive_cmarl` collect more distinct telemetry than `static` and `random`, while `adaptive_cmarl` does **not** statistically outperform `rule_based` in this synthetic replay simulator.
 
-| Configured Stack | Mean Threat Intel Points Captured | Degradation Ratio |
-|---|:---:|:---:|
-| **Full Architecture** | **68.35** | **0.0%** |
-| Without Behavior Graph | 47.25 | 30.87% |
-| Without Threat Intelligence | 38.65 | 43.45% |
-| Without CMARL Engine | 20.80 | 69.57% |
+### 2. Isolated RL Decision & Step Throughput
 
-### 3. ML Classifier Efficacy
+Reproducible via `python scripts/run_benchmarks.py --sessions 100` (raw output: [`validation/benchmark_decision_results.json`](validation/benchmark_decision_results.json)):
 
-Trained on a synthetic benchmark dataset (16,000 samples; 9 attack classes; 75/25 train-test split):
+| Metric | Observed Value |
+|---|---|
+| Mean Decision Latency (RL only) | `9.7209 ms` (max `26.4785 ms`) |
+| Mean End-to-End Step Latency (Decision + SQLite commit) | `47.3390 ms` (max `211.9336 ms`) |
+| Decision Throughput | `102.87 decisions/sec` |
+| Session Step Throughput | `21.12 sessions/sec` |
 
-| Model | Accuracy | Precision (macro) | Recall (macro) | F1 Score (macro) |
-|---|:---:|:---:|:---:|:---:|
-| **XGBoost** | **71.9%** | **69.1%** | **66.1%** | **67.3%** |
-| Random Forest | 69.4% | 66.5% | 65.9% | 66.0% |
-| Isolation Forest (Anomaly) | 77.1% | 90.1% | 75.6% | 82.2% |
+### 3. ML Classifier & Experimental Session Benchmark
+
+- **Deployed Runtime Classifier (`praetor-runtime-v1`, 23 features, 8 classes):** Trained and evaluated via `python ml/train_classifier.py` and `python ml/evaluate_models.py`. Achieves `1.0` macro-F1 on trivially separable synthetic rule-generated data (`N=1,412` test / `N=3,095` disjoint eval seed); **does not validate real-world traffic detection**. When models are missing or incompatible, `backend/services/classifier.py` explicitly reports `prediction_source: "heuristic_fallback"`.
+- **Experimental Session-Level Benchmark (`praetor-experimental-session-v1`, 15 features, 9 classes):** Reproducible via `python ml/generate_benchmark_dataset.py` and `python ml/evaluate_realistic_benchmark.py` (`ml/models/evaluation_results.json`). Uses a separate 15-feature schema (`compatible_with_runtime_classifier: false`) and does **not** validate the deployed runtime model.
 
 ---
 
@@ -142,11 +145,31 @@ uvicorn backend.main:app --reload --port 8000
 ```
 *Access management docs at `http://127.0.0.1:8000/docs`.*
 
-### 3. Production Isolation Audit Validation
+### 4. Reproducing Benchmarks, ML Training, and Isolated Verification
 
 ```bash
-python scripts/validate_production_isolation.py
+# 1. Train & evaluate the deployed runtime ML classifier (praetor-runtime-v1)
+python ml/train_classifier.py
+python ml/evaluate_models.py
+
+# 2. Run isolated RL decision & step throughput benchmark
+python scripts/run_benchmarks.py --sessions 100
+
+# 3. Run multi-seed isolated deception baseline comparison
+python scripts/run_research_evaluation.py
+
+# 4. Run full loopback integration verification (SSH, HTTP, Telnet, auth, dashboard, persistence)
+python scripts/verify_loopback.py
 ```
+
+### 5. Key Environment Variables & Responsible Deployment
+
+- `DATABASE_URL`: SQLite/DB connection string (defaults to local SQLite; benchmarks use isolated temporary DBs).
+- `MANAGEMENT_API_KEY`: Required `X-Management-Key` header for `/api/logs/recent`, `/api/research/*`, and management endpoints.
+- `BACKEND_INGEST_URL`: Internal ingestion URL for decoy listeners (loopback/internal hosts automatically bypass `HTTP_PROXY`/`ALL_PROXY` via `trust_env=False`).
+- `SSH_HOST_KEY_PATH`: Path to deployment-specific SSH host private key.
+- `DISABLE_ML_MODELS=1`: Forces explicit `heuristic_fallback` mode in `backend/services/classifier.py`.
+- **Known Limitations & Responsible Deployment:** Deploy protocol decoys only on isolated loopback or authorized lab/DMZ segments. Do not expose management APIs publicly or interpret synthetic evaluation results as real-world detection guarantees.
 
 ---
 

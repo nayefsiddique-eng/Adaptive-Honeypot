@@ -1,4 +1,4 @@
-# PRAETOR Ã¢â‚¬" Research & Mathematical Specifications
+# PRAETOR — Research & Mathematical Specifications
 
 ---
 
@@ -62,10 +62,8 @@ PRAETOR is subject to the following structural limitations:
 ## 4. Parameter Derivations & Reward Boundaries
 
 ### Multi-Agent Joint Reward Bounds
-The joint reward function $R_{joint}(s)$ is bounded by:
-$$R_{min} \le R_{joint}(s) \le R_{max}$$
-* Under **optimal deception alignment** (attracting the attacker with matching profiles, deep session interaction, and maximum duration):
-  $$R_{max} = 1.0 \cdot \min(15.0, 4.5) + 3.0 \cdot (3 \cdot 3.0) + 8.0 \cdot (0.9 \cdot 8.0) = 4.5 + 9.0 + 7.2 = 20.7$$
-* Under **mismatched deception alignment** (attacker disconnects immediately):
-  $$R_{min} = 1.0 \cdot \min(15.0, 0.1) + 3.0 \cdot (1 \cdot 3.0) + 8.0 \cdot (0.1 \cdot 8.0) = 0.1 + 3.0 + 0.8 = 3.9$$
-These coefficients were selected during development experiments and validated using the included evaluation framework to maintain balanced contributions across cooperative agents.
+In `backend/core/cooperative_rl_engine.py` (`calculate_joint_reward`), the joint reward $R_{\text{joint}}(s)$ is explicitly clamped to:
+$$-20.0 \le R_{\text{joint}}(s) \le 50.0$$
+Components combine bounded duration (`min(15.0, duration / 10.0)`), interaction depth (`min(15.0, depth * 3.0)`), deception alignment (`deception_score * 8.0`), fingerprinting/download indicators, attack-type bonuses, and an immediate-drop penalty (`-5.0` when `duration < 2.0`, `depth <= 1`, and `deception_score < 0.2`).
+
+All current experimental benchmarks (`scripts/run_research_evaluation.py` and `scripts/run_benchmarks.py`) are synthetic/isolated evaluations and have not been validated against live Internet attack traffic. See [`docs/BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) for reproducible results and limitations.

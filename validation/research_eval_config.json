@@ -1,0 +1,15 @@
+{
+  "experiment_name": "praetor_isolated_deception_baseline_comparison",
+  "version": "1.0.0",
+  "seeds": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110],
+  "episodes_per_seed": 100,
+  "policies": ["static", "random", "rule_based", "adaptive_cmarl"],
+  "primary_outcome": "distinct_telemetry_items",
+  "secondary_outcomes": [
+    "distinct_attack_stages",
+    "active_interaction_seconds",
+    "artificial_delay_seconds"
+  ],
+  "synthetic_simulation": true,
+  "real_world_validated": false
+}

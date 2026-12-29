@@ -261,3 +261,28 @@ class FakeFilesystem:
                 "__owner__": "root root",
                 "__ts__": datetime.now(UTC).strftime("%b %d %H:%M")
             }
+
+    def inject_decoy_files(self, decoy_files: list[str]) -> list[str]:
+        """
+        Safely inject sanitized decoy placeholder files into the in-memory /root tree.
+        Never touches the host disk; ignores path traversal components.
+        """
+        applied: list[str] = []
+        root_dir = self.tree.get("root")
+        if not isinstance(root_dir, dict):
+            return applied
+        for raw_name in decoy_files or []:
+            if not isinstance(raw_name, str):
+                continue
+            clean = raw_name.replace("\\", "/").split("/")[-1].strip()
+            if not clean or clean in {".", ".."} or clean.startswith("."):
+                continue
+            if clean not in root_dir:
+                root_dir[clean] = {
+                    "__content__": f"# PRAETOR synthetic decoy artifact: {clean}\n",
+                    "__mode__": "-rw-r--r--",
+                    "__owner__": "root root",
+                    "__ts__": datetime.now(UTC).strftime("%b %d %H:%M"),
+                }
+            applied.append(clean)
+        return applied

@@ -56,32 +56,52 @@ WEAK_CREDENTIALS = {
 }
 
 _http_client = None
+_http_client_url = None
+_last_policy_epoch = 0
 
 
 async def get_http_client():
-    global _http_client
-    if _http_client is None:
-        import httpx
-        _http_client = httpx.AsyncClient(timeout=3.0)
+    global _http_client, _http_client_url
+    if _http_client is None or _http_client_url != BACKEND_INGEST_URL:
+        from backend.honeypot.internal_client import create_ingest_client
+        if _http_client is not None:
+            await _http_client.aclose()
+        _http_client = create_ingest_client(BACKEND_INGEST_URL, timeout=1.5)
+        _http_client_url = BACKEND_INGEST_URL
     return _http_client
 
 
-async def report_event(ip: str, port: int, payload: str, metadata: dict):
-    """Send a real captured event into the existing detection pipeline.
-    Failures here must never crash the honeypot session - if the backend
-    API is briefly down, the attacker's connection should still work
-    normally so the deception holds."""
-    try:
-        client = await get_http_client()
-        await client.post(BACKEND_INGEST_URL, json={
+async def report_event_with_policy(ip: str, port: int, payload: str, metadata: dict) -> dict:
+    """Send a captured SSH event and return the validated deception policy envelope."""
+    global _last_policy_epoch
+    from backend.honeypot.internal_client import report_event_and_get_policy
+    client = await get_http_client()
+    policy = await report_event_and_get_policy(
+        client,
+        BACKEND_INGEST_URL,
+        {
             "ip_address": ip,
             "port": port,
             "protocol": "ssh",
             "payload": payload,
             "metadata": metadata,
-        })
-    except Exception as e:
-        logger.warning(f"Failed to report event to backend ({BACKEND_INGEST_URL}): {e}")
+        },
+        logger,
+        "SSH",
+        min_epoch=_last_policy_epoch,
+    )
+    if not policy["fallback_used"] and policy["policy_epoch"] > _last_policy_epoch:
+        _last_policy_epoch = policy["policy_epoch"]
+    return policy
+
+
+async def report_event(ip: str, port: int, payload: str, metadata: dict) -> bool:
+    """Send a real captured event into the existing detection pipeline."""
+    policy = await report_event_with_policy(ip, port, payload, metadata)
+    return not policy["fallback_used"] or policy["fallback_reason"] not in {
+        "http_status_error",
+        "transport_error",
+    }
 
 
 # The SSH server class is only defined when asyncssh is available.
@@ -297,15 +317,53 @@ async def handle_session(process):
                 process.stdout.write("-bash: command too long\r\n")
                 continue
 
-            # Report the raw command to the same pipeline used for login
-            # attempts - this is what feeds attack_type classification
-            # (command_injection, malware_delivery, etc.) with real input.
-            asyncio.create_task(report_event(
+            # Report the raw command and await policy for the CURRENT interaction
+            import time as _time
+            from backend.honeypot.internal_client import send_policy_ack, sha256_response
+
+            t_ack_start = _time.perf_counter()
+            policy_env = await report_event_with_policy(
                 ip, LISTEN_PORT, line,
                 {"event": "command", "username": username},
-            ))
+            )
+            deception = policy_env["deception"]
+
+            # Actuate decoy_files and bounded delay on the CURRENT interaction
+            applied_files = fs.inject_decoy_files(deception.get("decoy_files", []))
+            delay_ms = int(deception.get("response_delay_ms", 0))
+            if delay_ms > 0:
+                await asyncio.sleep(delay_ms / 1000.0)
 
             output = dispatch_command(fs, line)
+            resp_text = "logout\r\n" if output is None else ((output + "\r\n") if output else "")
+            observed_hash = sha256_response(resp_text)
+            ack_latency_ms = round((_time.perf_counter() - t_ack_start) * 1000.0, 3)
+
+            client = await get_http_client()
+            asyncio.create_task(send_policy_ack(
+                client,
+                BACKEND_INGEST_URL,
+                {
+                    "decision_id": policy_env["decision_id"],
+                    "session_id": policy_env["session_id"],
+                    "event_id": policy_env["event_id"],
+                    "protocol": "ssh",
+                    "applied_profile": policy_env["profile"],
+                    "applied_level": deception.get("interaction_level", "low"),
+                    "applied_delay_ms": delay_ms,
+                    "applied_banner": deception.get("fake_banners", {}).get("ssh", "SSH-2.0-OpenSSH_8.9p1"),
+                    "applied_decoy_files": applied_files,
+                    "fallback_used": policy_env["fallback_used"],
+                    "fallback_reason": policy_env["fallback_reason"],
+                    "raw_payload_hash": policy_env["raw_payload_hash"],
+                    "observed_response_hash": observed_hash,
+                    "timing_scope": "current_interaction",
+                    "ack_latency_ms": ack_latency_ms,
+                },
+                logger,
+                "SSH",
+            ))
+
             if output is None:
                 process.stdout.write("logout\r\n")
                 break

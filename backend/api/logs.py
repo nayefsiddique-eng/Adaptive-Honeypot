@@ -1,13 +1,22 @@
 import time
 import hashlib
 import logging
+import uuid
 from datetime import datetime, timedelta, UTC
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import List, Optional
 from backend.database import get_db
+from backend.core.evidence_integrity import (
+    append_evidence_record,
+    canonical_json,
+    create_checkpoint,
+    sha256_text,
+    verify_evidence_chain,
+)
+from backend.models.evidence import PolicyAcknowledgement
 
 logger = logging.getLogger(__name__)
 from backend.models.attack import AttackLog
@@ -286,6 +295,28 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
         db.add(log)
         db.commit()
         db.refresh(log)
+
+        decision_id = str(uuid.uuid4())
+        policy_epoch = int(time.time() * 1000)
+        raw_payload_hash = sha256_text(req.payload or "")
+        applied_policy_hash = sha256_text(canonical_json({
+            "decision_id": decision_id,
+            "recommended_strategy": action_str,
+            "deception": deception,
+        }))
+        append_evidence_record(
+            db,
+            record_type="decision",
+            event_id=log.id,
+            session_id=session_id,
+            decision_id=decision_id,
+            protocol=req.protocol,
+            raw_payload_hash=raw_payload_hash,
+            applied_policy_hash=applied_policy_hash,
+            observed_response_hash="",
+            fallback_used=False,
+            timing_scope="decision_issued",
+        )
     except SQLAlchemyError as db_err:
         db.rollback()
         logger.error(f"Database transaction failure during log ingestion: {str(db_err)}", exc_info=True)
@@ -297,6 +328,10 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
 
     return {
         "id": log.id,
+        "event_id": log.id,
+        "decision_id": decision_id,
+        "policy_epoch": policy_epoch,
+        "raw_payload_hash": raw_payload_hash,
         "session_id": session_id,
         "attack_type": attack_type,
         "confidence": confidence,
@@ -311,6 +346,108 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
     }
 
 from backend.api.auth import require_management_key
+
+
+class PolicyAckRequest(BaseModel):
+    decision_id: str
+    session_id: str
+    event_id: Optional[int] = None
+    protocol: str
+    applied_profile: str
+    applied_level: str = "low"
+    applied_delay_ms: int = 0
+    applied_banner: Optional[str] = None
+    applied_decoy_files: List[str] = Field(default_factory=list)
+    fallback_used: bool = False
+    fallback_reason: Optional[str] = None
+    raw_payload_hash: str = ""
+    observed_response_hash: str
+    timing_scope: str = "current_interaction"
+    ack_latency_ms: float = 0.0
+
+
+@router.post("/ack")
+def acknowledge_policy(req: PolicyAckRequest, db: Session = Depends(get_db)):
+    """Record explicit decoy policy-application acknowledgement and append to evidence chain."""
+    try:
+        ack = PolicyAcknowledgement(
+            decision_id=req.decision_id,
+            session_id=req.session_id,
+            event_id=req.event_id,
+            protocol=req.protocol.lower(),
+            applied_profile=req.applied_profile,
+            applied_level=req.applied_level,
+            applied_delay_ms=req.applied_delay_ms,
+            applied_banner=req.applied_banner,
+            applied_decoy_files=req.applied_decoy_files,
+            fallback_used=req.fallback_used,
+            fallback_reason=req.fallback_reason,
+            observed_response_hash=req.observed_response_hash,
+            timing_scope=req.timing_scope,
+            ack_latency_ms=req.ack_latency_ms,
+        )
+        db.add(ack)
+        db.commit()
+        db.refresh(ack)
+
+        applied_policy_hash = sha256_text(canonical_json({
+            "decision_id": req.decision_id,
+            "applied_profile": req.applied_profile,
+            "applied_level": req.applied_level,
+            "applied_delay_ms": req.applied_delay_ms,
+            "applied_banner": req.applied_banner,
+            "applied_decoy_files": sorted(req.applied_decoy_files),
+            "fallback_used": req.fallback_used,
+        }))
+        rec = append_evidence_record(
+            db,
+            record_type="acknowledgement",
+            event_id=req.event_id,
+            session_id=req.session_id,
+            decision_id=req.decision_id,
+            protocol=req.protocol,
+            raw_payload_hash=req.raw_payload_hash,
+            applied_policy_hash=applied_policy_hash,
+            observed_response_hash=req.observed_response_hash,
+            fallback_used=req.fallback_used,
+            timing_scope=req.timing_scope,
+        )
+        return {
+            "status": "acknowledged",
+            "ack_id": ack.id,
+            "evidence_seq": rec.sequence_index,
+            "record_hash": rec.record_hash,
+        }
+    except SQLAlchemyError as db_err:
+        db.rollback()
+        logger.error(f"Database failure recording policy ack: {db_err}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to record policy acknowledgement.")
+
+
+@router.get("/evidence/verify", dependencies=[Depends(require_management_key)])
+def verify_evidence(db: Session = Depends(get_db)):
+    """Verify the forensic SHA-256 evidence hash chain and checkpoints."""
+    return verify_evidence_chain(db)
+
+
+@router.post("/evidence/checkpoint", dependencies=[Depends(require_management_key)])
+def create_evidence_checkpoint(db: Session = Depends(get_db)):
+    """Create a cryptographic checkpoint over the current evidence chain."""
+    cp = create_checkpoint(db)
+    if cp is None:
+        return {"status": "empty", "checkpoint": None}
+    return {
+        "status": "created",
+        "checkpoint": {
+            "id": cp.id,
+            "start_seq": cp.start_seq,
+            "end_seq": cp.end_seq,
+            "record_count": cp.record_count,
+            "head_hash": cp.head_hash,
+            "tail_hash": cp.tail_hash,
+            "checkpoint_hash": cp.checkpoint_hash,
+        },
+    }
 
 @router.get("", dependencies=[Depends(require_management_key)])
 def get_logs_by_ip(ip: Optional[str] = None, db: Session = Depends(get_db)):

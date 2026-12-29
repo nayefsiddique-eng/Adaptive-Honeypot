@@ -2,6 +2,7 @@ import random
 import logging
 from typing import Dict, Any, Tuple, List
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from backend.models.policy import RLPolicy
 from backend.models.session import AttackerSession
 from backend.core.decision_engine import DECEPTION_PROFILES
@@ -25,16 +26,18 @@ class CooperativeRLCoordinator:
     Coordinative architecture that syncs Network, Service, and Intelligence agents' state spaces
     to optimize a joint reward function.
     """
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, rng=None) -> None:
         self.db = db
+        self._rng = rng or random
         
     def get_epsilon(self) -> float:
         try:
             count = self.db.query(RLPolicy).count()
             decay = count / EPSILON_DECAY_STEPS
             return max(EPSILON_END, EPSILON_START - (EPSILON_START - EPSILON_END) * decay)
-        except Exception:
-            return EPSILON_START
+        except SQLAlchemyError as e:
+            logger.error(f"Database error reading RL policy count: {e}")
+            raise
 
     def get_agent_q(self, agent_name: str, state: str, action: str) -> float:
         state_key = f"{agent_name}:{state}"
@@ -42,9 +45,10 @@ class CooperativeRLCoordinator:
             entry = self.db.query(RLPolicy).filter(RLPolicy.state == state_key, RLPolicy.action == action).first()
             if entry:
                 return entry.q_value
-        except Exception as e:
-            logger.error(f"Error reading Q-value: {e}")
-        return 20.0  # Optimistic initial value
+        except SQLAlchemyError as e:
+            logger.error(f"Database error reading Q-value for {state_key}/{action}: {e}")
+            raise
+        return 20.0  # Optimistic initial value when no policy row exists yet
 
     def set_agent_q(self, agent_name: str, state: str, action: str, value: float) -> None:
         state_key = f"{agent_name}:{state}"
@@ -56,9 +60,10 @@ class CooperativeRLCoordinator:
             else:
                 entry.q_value = value
             self.db.commit()
-        except Exception as e:
+        except SQLAlchemyError as e:
             self.db.rollback()
-            logger.error(f"Error setting Q-value: {e}")
+            logger.error(f"Database error setting Q-value for {state_key}/{action}: {e}")
+            raise
 
     def select_coordinated_strategy(self, state_str: str) -> Tuple[str, Dict[str, str], float]:
         """
@@ -69,20 +74,20 @@ class CooperativeRLCoordinator:
         
         selected = {}
         # 1. Network Agent choice
-        if random.random() < epsilon:
-            selected["network"] = random.choice(NETWORK_ACTIONS)
+        if self._rng.random() < epsilon:
+            selected["network"] = self._rng.choice(NETWORK_ACTIONS)
         else:
             selected["network"] = max(NETWORK_ACTIONS, key=lambda a: self.get_agent_q("net", state_str, a))
             
         # 2. Service Agent choice
-        if random.random() < epsilon:
-            selected["service"] = random.choice(SERVICE_ACTIONS)
+        if self._rng.random() < epsilon:
+            selected["service"] = self._rng.choice(SERVICE_ACTIONS)
         else:
             selected["service"] = max(SERVICE_ACTIONS, key=lambda a: self.get_agent_q("svc", state_str, a))
             
         # 3. Intelligence Agent choice
-        if random.random() < epsilon:
-            selected["intel"] = random.choice(INTEL_ACTIONS)
+        if self._rng.random() < epsilon:
+            selected["intel"] = self._rng.choice(INTEL_ACTIONS)
         else:
             selected["intel"] = max(INTEL_ACTIONS, key=lambda a: self.get_agent_q("intl", state_str, a))
             

@@ -12,10 +12,17 @@ It simulates a classic BusyBox/embedded Linux router shell:
 import asyncio
 import logging
 import os
+import time
 from datetime import datetime, timezone
 import httpx
 
 from backend.honeypot.fake_filesystem import FakeFilesystem, HOSTNAME
+from backend.honeypot.internal_client import (
+    create_ingest_client,
+    report_event_and_get_policy,
+    send_policy_ack,
+    sha256_response,
+)
 from backend.honeypot.ssh_server import dispatch_command, WEAK_CREDENTIALS
 
 logger = logging.getLogger("telnet_honeypot")
@@ -25,28 +32,50 @@ LISTEN_PORT = int(os.environ.get("HONEYPOT_TELNET_PORT", 2323))
 BACKEND_INGEST_URL = os.environ.get("BACKEND_INGEST_URL", "http://127.0.0.1:8000/api/logs/ingest")
 
 _http_client: httpx.AsyncClient | None = None
+_http_client_url: str | None = None
+_last_policy_epoch: int = 0
 
 
 async def get_http_client() -> httpx.AsyncClient:
-    global _http_client
-    if _http_client is None:
-        _http_client = httpx.AsyncClient(timeout=3.0)
+    global _http_client, _http_client_url
+    if _http_client is None or _http_client_url != BACKEND_INGEST_URL:
+        if _http_client is not None:
+            await _http_client.aclose()
+        _http_client = create_ingest_client(BACKEND_INGEST_URL, timeout=1.5)
+        _http_client_url = BACKEND_INGEST_URL
     return _http_client
 
 
-async def report_event(ip: str, port: int, payload: str, metadata: dict):
-    """Send captured Telnet event to PRAETOR ingestion pipeline."""
-    try:
-        client = await get_http_client()
-        await client.post(BACKEND_INGEST_URL, json={
+async def report_event_with_policy(ip: str, port: int, payload: str, metadata: dict) -> dict:
+    """Send captured Telnet event and return validated policy envelope."""
+    global _last_policy_epoch
+    client = await get_http_client()
+    policy = await report_event_and_get_policy(
+        client,
+        BACKEND_INGEST_URL,
+        {
             "ip_address": ip,
             "port": port,
             "protocol": "telnet",
             "payload": payload,
             "metadata": metadata,
-        })
-    except Exception as e:
-        logger.warning(f"Failed to report Telnet event to backend ({BACKEND_INGEST_URL}): {e}")
+        },
+        logger,
+        "TELNET",
+        min_epoch=_last_policy_epoch,
+    )
+    if not policy["fallback_used"] and policy["policy_epoch"] > _last_policy_epoch:
+        _last_policy_epoch = policy["policy_epoch"]
+    return policy
+
+
+async def report_event(ip: str, port: int, payload: str, metadata: dict) -> bool:
+    """Send captured Telnet event to PRAETOR ingestion pipeline."""
+    policy = await report_event_with_policy(ip, port, payload, metadata)
+    return not policy["fallback_used"] or policy["fallback_reason"] not in {
+        "http_status_error",
+        "transport_error",
+    }
 
 
 async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
@@ -126,12 +155,47 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             if not cmd_line:
                 continue
 
-            asyncio.create_task(report_event(
+            t_ack_start = time.perf_counter()
+            policy_env = await report_event_with_policy(
                 client_ip, LISTEN_PORT, cmd_line,
                 {"event": "command", "username": username}
-            ))
+            )
+            deception = policy_env["deception"]
+            applied_files = fs.inject_decoy_files(deception.get("decoy_files", []))
+            delay_ms = int(deception.get("response_delay_ms", 0))
+            if delay_ms > 0:
+                await asyncio.sleep(delay_ms / 1000.0)
 
             output = dispatch_command(fs, cmd_line)
+            resp_text = "logout\r\n" if output is None else ((output.replace("\n", "\r\n") + "\r\n") if output else "")
+            observed_hash = sha256_response(resp_text)
+            ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
+
+            client = await get_http_client()
+            asyncio.create_task(send_policy_ack(
+                client,
+                BACKEND_INGEST_URL,
+                {
+                    "decision_id": policy_env["decision_id"],
+                    "session_id": policy_env["session_id"],
+                    "event_id": policy_env["event_id"],
+                    "protocol": "telnet",
+                    "applied_profile": policy_env["profile"],
+                    "applied_level": deception.get("interaction_level", "low"),
+                    "applied_delay_ms": delay_ms,
+                    "applied_banner": "BusyBox v1.31.1",
+                    "applied_decoy_files": applied_files,
+                    "fallback_used": policy_env["fallback_used"],
+                    "fallback_reason": policy_env["fallback_reason"],
+                    "raw_payload_hash": policy_env["raw_payload_hash"],
+                    "observed_response_hash": observed_hash,
+                    "timing_scope": "current_interaction",
+                    "ack_latency_ms": ack_latency_ms,
+                },
+                logger,
+                "TELNET",
+            ))
+
             if output is None:
                 writer.write(b"logout\r\n")
                 await writer.drain()

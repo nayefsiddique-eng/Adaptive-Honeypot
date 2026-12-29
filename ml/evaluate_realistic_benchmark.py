@@ -256,6 +256,9 @@ results["isolation_forest"] = {
 }
 
 metadata = {
+    "experimental_schema_version": "praetor-experimental-session-v1",
+    "compatible_with_runtime_classifier": False,
+    "runtime_schema_version": "praetor-runtime-v1",
     "dataset": "benchmark_dataset.csv",
     "seed": SEED,
     "total_samples": int(len(df)),
@@ -266,9 +269,10 @@ metadata = {
     "test_size": TEST_SIZE,
     "train_samples": int(len(X_train)),
     "test_samples": int(len(X_test)),
-    "evaluation_type": "held-out stratified test set",
+    "evaluation_type": "held-out stratified test set (experimental session schema)",
     "target_leakage_check": "passed",
     "synthetic_data": True,
+    "real_world_validated": False,
 }
 
 payload = {

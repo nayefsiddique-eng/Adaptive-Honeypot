@@ -1,0 +1,490 @@
+{
+  "config": {
+    "experiment_name": "praetor_isolated_deception_baseline_comparison",
+    "version": "1.0.0",
+    "seeds": [
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110
+    ],
+    "episodes_per_seed": 100,
+    "policies": [
+      "static",
+      "random",
+      "rule_based",
+      "adaptive_cmarl"
+    ],
+    "primary_outcome": "distinct_telemetry_items",
+    "secondary_outcomes": [
+      "distinct_attack_stages",
+      "active_interaction_seconds",
+      "artificial_delay_seconds"
+    ],
+    "synthetic_simulation": true,
+    "real_world_validated": false
+  },
+  "summary": {
+    "static": {
+      "distinct_telemetry_items": {
+        "n_seeds": 10,
+        "mean": 2.738,
+        "std": 0.1081,
+        "ci95_low": 2.671,
+        "ci95_high": 2.805
+      },
+      "distinct_attack_stages": {
+        "n_seeds": 10,
+        "mean": 1.944,
+        "std": 0.0597,
+        "ci95_low": 1.907,
+        "ci95_high": 1.981
+      },
+      "active_interaction_seconds": {
+        "n_seeds": 10,
+        "mean": 1.8325,
+        "std": 0.1047,
+        "ci95_low": 1.7676,
+        "ci95_high": 1.8974
+      },
+      "artificial_delay_seconds": {
+        "n_seeds": 10,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0
+      }
+    },
+    "random": {
+      "distinct_telemetry_items": {
+        "n_seeds": 10,
+        "mean": 4.619,
+        "std": 0.3299,
+        "ci95_low": 4.4145,
+        "ci95_high": 4.8235
+      },
+      "distinct_attack_stages": {
+        "n_seeds": 10,
+        "mean": 2.013,
+        "std": 0.0829,
+        "ci95_low": 1.9616,
+        "ci95_high": 2.0644
+      },
+      "active_interaction_seconds": {
+        "n_seeds": 10,
+        "mean": 1.8645,
+        "std": 0.1025,
+        "ci95_low": 1.8009,
+        "ci95_high": 1.9281
+      },
+      "artificial_delay_seconds": {
+        "n_seeds": 10,
+        "mean": 1.2123,
+        "std": 0.1186,
+        "ci95_low": 1.1387,
+        "ci95_high": 1.2858
+      }
+    },
+    "rule_based": {
+      "distinct_telemetry_items": {
+        "n_seeds": 10,
+        "mean": 5.235,
+        "std": 0.3558,
+        "ci95_low": 5.0145,
+        "ci95_high": 5.4555
+      },
+      "distinct_attack_stages": {
+        "n_seeds": 10,
+        "mean": 2.023,
+        "std": 0.0904,
+        "ci95_low": 1.9669,
+        "ci95_high": 2.0791
+      },
+      "active_interaction_seconds": {
+        "n_seeds": 10,
+        "mean": 1.8729,
+        "std": 0.1227,
+        "ci95_low": 1.7969,
+        "ci95_high": 1.9489
+      },
+      "artificial_delay_seconds": {
+        "n_seeds": 10,
+        "mean": 0.8899,
+        "std": 0.0562,
+        "ci95_low": 0.8551,
+        "ci95_high": 0.9247
+      }
+    },
+    "adaptive_cmarl": {
+      "distinct_telemetry_items": {
+        "n_seeds": 10,
+        "mean": 5.18,
+        "std": 0.3243,
+        "ci95_low": 4.979,
+        "ci95_high": 5.381
+      },
+      "distinct_attack_stages": {
+        "n_seeds": 10,
+        "mean": 2.029,
+        "std": 0.0841,
+        "ci95_low": 1.9769,
+        "ci95_high": 2.0811
+      },
+      "active_interaction_seconds": {
+        "n_seeds": 10,
+        "mean": 1.8809,
+        "std": 0.1214,
+        "ci95_low": 1.8057,
+        "ci95_high": 1.9561
+      },
+      "artificial_delay_seconds": {
+        "n_seeds": 10,
+        "mean": 2.7257,
+        "std": 0.4505,
+        "ci95_low": 2.4465,
+        "ci95_high": 3.0049
+      }
+    }
+  },
+  "seed_runs": {
+    "static": [
+      {
+        "seed": 101,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.83,
+        "mean_distinct_attack_stages": 1.97,
+        "mean_active_interaction_seconds": 1.826,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 102,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.49,
+        "mean_distinct_attack_stages": 1.81,
+        "mean_active_interaction_seconds": 1.817,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 103,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.82,
+        "mean_distinct_attack_stages": 2,
+        "mean_active_interaction_seconds": 1.886,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 104,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.77,
+        "mean_distinct_attack_stages": 1.99,
+        "mean_active_interaction_seconds": 1.713,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 105,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.63,
+        "mean_distinct_attack_stages": 1.87,
+        "mean_active_interaction_seconds": 1.929,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 106,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.75,
+        "mean_distinct_attack_stages": 1.94,
+        "mean_active_interaction_seconds": 1.831,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 107,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.83,
+        "mean_distinct_attack_stages": 1.97,
+        "mean_active_interaction_seconds": 1.949,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 108,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.69,
+        "mean_distinct_attack_stages": 1.94,
+        "mean_active_interaction_seconds": 1.623,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 109,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.8,
+        "mean_distinct_attack_stages": 1.97,
+        "mean_active_interaction_seconds": 1.949,
+        "mean_artificial_delay_seconds": 0.0
+      },
+      {
+        "seed": 110,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 2.77,
+        "mean_distinct_attack_stages": 1.98,
+        "mean_active_interaction_seconds": 1.802,
+        "mean_artificial_delay_seconds": 0.0
+      }
+    ],
+    "random": [
+      {
+        "seed": 101,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.77,
+        "mean_distinct_attack_stages": 2.1,
+        "mean_active_interaction_seconds": 1.906,
+        "mean_artificial_delay_seconds": 1.2775
+      },
+      {
+        "seed": 102,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 3.71,
+        "mean_distinct_attack_stages": 1.81,
+        "mean_active_interaction_seconds": 1.786,
+        "mean_artificial_delay_seconds": 1.16
+      },
+      {
+        "seed": 103,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.79,
+        "mean_distinct_attack_stages": 2.05,
+        "mean_active_interaction_seconds": 1.864,
+        "mean_artificial_delay_seconds": 1.054
+      },
+      {
+        "seed": 104,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.86,
+        "mean_distinct_attack_stages": 2.08,
+        "mean_active_interaction_seconds": 1.676,
+        "mean_artificial_delay_seconds": 1.455
+      },
+      {
+        "seed": 105,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.57,
+        "mean_distinct_attack_stages": 1.97,
+        "mean_active_interaction_seconds": 2.023,
+        "mean_artificial_delay_seconds": 1.186
+      },
+      {
+        "seed": 106,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.63,
+        "mean_distinct_attack_stages": 1.99,
+        "mean_active_interaction_seconds": 1.884,
+        "mean_artificial_delay_seconds": 1.18
+      },
+      {
+        "seed": 107,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.68,
+        "mean_distinct_attack_stages": 2.01,
+        "mean_active_interaction_seconds": 1.978,
+        "mean_artificial_delay_seconds": 1.1375
+      },
+      {
+        "seed": 108,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.75,
+        "mean_distinct_attack_stages": 2.07,
+        "mean_active_interaction_seconds": 1.766,
+        "mean_artificial_delay_seconds": 1.089
+      },
+      {
+        "seed": 109,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.69,
+        "mean_distinct_attack_stages": 2,
+        "mean_active_interaction_seconds": 1.917,
+        "mean_artificial_delay_seconds": 1.2755
+      },
+      {
+        "seed": 110,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.74,
+        "mean_distinct_attack_stages": 2.05,
+        "mean_active_interaction_seconds": 1.845,
+        "mean_artificial_delay_seconds": 1.308
+      }
+    ],
+    "rule_based": [
+      {
+        "seed": 101,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.67,
+        "mean_distinct_attack_stages": 2.15,
+        "mean_active_interaction_seconds": 1.928,
+        "mean_artificial_delay_seconds": 0.901
+      },
+      {
+        "seed": 102,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.35,
+        "mean_distinct_attack_stages": 1.82,
+        "mean_active_interaction_seconds": 1.839,
+        "mean_artificial_delay_seconds": 0.9375
+      },
+      {
+        "seed": 103,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.27,
+        "mean_distinct_attack_stages": 2.03,
+        "mean_active_interaction_seconds": 1.857,
+        "mean_artificial_delay_seconds": 0.845
+      },
+      {
+        "seed": 104,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.38,
+        "mean_distinct_attack_stages": 2.06,
+        "mean_active_interaction_seconds": 1.692,
+        "mean_artificial_delay_seconds": 0.9165
+      },
+      {
+        "seed": 105,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.99,
+        "mean_distinct_attack_stages": 1.94,
+        "mean_active_interaction_seconds": 1.949,
+        "mean_artificial_delay_seconds": 0.7875
+      },
+      {
+        "seed": 106,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.3,
+        "mean_distinct_attack_stages": 2.04,
+        "mean_active_interaction_seconds": 1.882,
+        "mean_artificial_delay_seconds": 0.952
+      },
+      {
+        "seed": 107,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.41,
+        "mean_distinct_attack_stages": 2.06,
+        "mean_active_interaction_seconds": 2.033,
+        "mean_artificial_delay_seconds": 0.8585
+      },
+      {
+        "seed": 108,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.21,
+        "mean_distinct_attack_stages": 1.99,
+        "mean_active_interaction_seconds": 1.656,
+        "mean_artificial_delay_seconds": 0.969
+      },
+      {
+        "seed": 109,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.43,
+        "mean_distinct_attack_stages": 2.09,
+        "mean_active_interaction_seconds": 2.013,
+        "mean_artificial_delay_seconds": 0.8485
+      },
+      {
+        "seed": 110,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.34,
+        "mean_distinct_attack_stages": 2.05,
+        "mean_active_interaction_seconds": 1.88,
+        "mean_artificial_delay_seconds": 0.8835
+      }
+    ],
+    "adaptive_cmarl": [
+      {
+        "seed": 101,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.49,
+        "mean_distinct_attack_stages": 2.1,
+        "mean_active_interaction_seconds": 1.918,
+        "mean_artificial_delay_seconds": 2.529
+      },
+      {
+        "seed": 102,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 4.31,
+        "mean_distinct_attack_stages": 1.81,
+        "mean_active_interaction_seconds": 1.825,
+        "mean_artificial_delay_seconds": 1.945
+      },
+      {
+        "seed": 103,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.28,
+        "mean_distinct_attack_stages": 2.05,
+        "mean_active_interaction_seconds": 1.946,
+        "mean_artificial_delay_seconds": 2.4305
+      },
+      {
+        "seed": 104,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.35,
+        "mean_distinct_attack_stages": 2.11,
+        "mean_active_interaction_seconds": 1.752,
+        "mean_artificial_delay_seconds": 3.161
+      },
+      {
+        "seed": 105,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.15,
+        "mean_distinct_attack_stages": 2.01,
+        "mean_active_interaction_seconds": 2.078,
+        "mean_artificial_delay_seconds": 2.7815
+      },
+      {
+        "seed": 106,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.23,
+        "mean_distinct_attack_stages": 2.02,
+        "mean_active_interaction_seconds": 1.833,
+        "mean_artificial_delay_seconds": 2.2425
+      },
+      {
+        "seed": 107,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.39,
+        "mean_distinct_attack_stages": 2.08,
+        "mean_active_interaction_seconds": 2.001,
+        "mean_artificial_delay_seconds": 2.77
+      },
+      {
+        "seed": 108,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.14,
+        "mean_distinct_attack_stages": 2.02,
+        "mean_active_interaction_seconds": 1.671,
+        "mean_artificial_delay_seconds": 3.2615
+      },
+      {
+        "seed": 109,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.25,
+        "mean_distinct_attack_stages": 2.04,
+        "mean_active_interaction_seconds": 1.953,
+        "mean_artificial_delay_seconds": 2.802
+      },
+      {
+        "seed": 110,
+        "episodes": 100,
+        "mean_distinct_telemetry_items": 5.21,
+        "mean_distinct_attack_stages": 2.05,
+        "mean_active_interaction_seconds": 1.832,
+        "mean_artificial_delay_seconds": 3.334
+      }
+    ]
+  },
+  "limitations": [
+    "All sessions are generated by the isolated DeceptionDigitalTwin synthetic adversary model.",
+    "Results do not represent real-world attacker traffic or production honeypot deployments.",
+    "Active interaction duration is separated from artificial response_delay_ms."
+  ]
+}
