@@ -64,6 +64,12 @@ def migrate_db():
                     conn.execute(text(f"ALTER TABLE {ev_table} ADD COLUMN connection_id VARCHAR"))
                 if 'connection_seq' not in ev_cols:
                     conn.execute(text(f"ALTER TABLE {ev_table} ADD COLUMN connection_seq INTEGER"))
+                if ev_table == "evidence_records" and 'selected_policy_json' not in ev_cols:
+                    conn.execute(text("ALTER TABLE evidence_records ADD COLUMN selected_policy_json TEXT"))
+                if ev_table == "policy_acknowledgements" and 'canonical_response_hash' not in ev_cols:
+                    conn.execute(text("ALTER TABLE policy_acknowledgements ADD COLUMN canonical_response_hash VARCHAR"))
+                if ev_table == "policy_acknowledgements" and 'server_response_b64' not in ev_cols:
+                    conn.execute(text("ALTER TABLE policy_acknowledgements ADD COLUMN server_response_b64 TEXT"))
                 
     if "attacker_sessions" in tables:
         columns = [c['name'] for c in inspector.get_columns('attacker_sessions')]

@@ -10,6 +10,7 @@ It simulates a classic BusyBox/embedded Linux router shell:
 """
 
 import asyncio
+import base64
 import logging
 import os
 import time
@@ -20,9 +21,11 @@ import httpx
 from backend.honeypot.fake_filesystem import FakeFilesystem, HOSTNAME
 from backend.honeypot.internal_client import (
     acknowledge_auth_outcome,
+    attach_listener_response_to_buffer,
     create_ingest_client,
     report_event_and_get_policy,
     send_policy_ack,
+    sha256_canonical_response,
     sha256_response,
 )
 from backend.honeypot.ssh_server import dispatch_command, WEAK_CREDENTIALS
@@ -184,6 +187,15 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             output = dispatch_command(fs, cmd_line)
             resp_text = "logout\r\n" if output is None else ((output.replace("\n", "\r\n") + "\r\n") if output else "")
             observed_hash = sha256_response(resp_text)
+            canon_hash = sha256_canonical_response(resp_text)
+            server_b64 = base64.b64encode(resp_text.encode("utf-8", errors="ignore")).decode("ascii")
+            if policy_env.get("fallback_used"):
+                attach_listener_response_to_buffer(
+                    policy_env.get("event_uuid"),
+                    observed_hash,
+                    canonical_response_hash=canon_hash,
+                    server_response_b64=server_b64,
+                )
             ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
 
             client = await get_http_client()
@@ -206,6 +218,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
                     "fallback_reason": policy_env["fallback_reason"],
                     "raw_payload_hash": policy_env["raw_payload_hash"],
                     "observed_response_hash": observed_hash,
+                    "canonical_response_hash": canon_hash,
+                    "server_response_b64": server_b64,
                     "timing_scope": "current_interaction",
                     "ack_latency_ms": ack_latency_ms,
                 },

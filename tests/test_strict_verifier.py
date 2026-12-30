@@ -228,6 +228,55 @@ def test_strict_verifier_rejects_six_additional_audit_controls(tmp_path):
     assert dir_res["trials_verified"] == 2
 
 
+def test_strict_verifier_rejects_five_remaining_weaknesses_on_real_pilot_copy():
+    """Tests all 5 newly identified audit mutations on a copy of actual exported pilot evidence."""
+    import base64
+    from pathlib import Path
+
+    pilot_dir = Path(__file__).resolve().parents[1] / "research_artifacts" / "final_integrity_closure" / "ssh_canonical_pilot"
+    tid = "pilot_s7001_static"
+    events = [json.loads(l) for l in (pilot_dir / "07_RAW_EVENT_RECORDS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    decisions = [json.loads(l) for l in (pilot_dir / "08_POLICY_DECISIONS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    acks = [json.loads(l) for l in (pilot_dir / "09_POLICY_ACKNOWLEDGEMENTS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    chain = [json.loads(l) for l in (pilot_dir / "10_EVIDENCE_CHAIN_RECORDS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    obs = [json.loads(l) for l in (pilot_dir / "12_SANITIZED_CLIENT_OBSERVATIONS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    cps = json.loads((pilot_dir / "11_INTEGRITY_CHECKPOINTS.json").read_text(encoding="utf-8"))
+    cp = next(c for c in cps if c["trial_id"] == tid)
+
+    base = {
+        "events": events, "decisions": decisions, "acks": acks,
+        "chain": chain, "checkpoint": cp, "client_obs": obs,
+    }
+    assert verify_trial_bundle(**base)["valid"] is True
+
+    # NC-16: Replacing one client observation with a duplicate of another
+    b = copy.deepcopy(base)
+    b["client_obs"][1] = copy.deepcopy(b["client_obs"][0])
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-17: Changing connection_id across event, decision, and ack without updating integrity chain
+    b = copy.deepcopy(base)
+    for bucket in ("events", "decisions", "acks"):
+        b[bucket][0]["connection_id"] = "mutated-conn-id"
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-18: Removing original raw_payload preimage on upgraded schema
+    b = copy.deepcopy(base)
+    del b["events"][0]["raw_payload"]
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-19: Modifying client observation step number
+    b = copy.deepcopy(base)
+    b["client_obs"][0]["step"] = 99
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-20: Modifying independently recorded raw_wire_hash
+    b = copy.deepcopy(base)
+    b["client_obs"][0]["client_wire_b64"] = base64.b64encode(b"200|Apache|real").decode("ascii")
+    b["client_obs"][0]["raw_wire_hash"] = "0" * 64
+    assert verify_trial_bundle(**b)["valid"] is False
+
+
 def test_strict_verifier_rejects_empty_directory(tmp_path):
     res = verify_directory(tmp_path)
     assert res["failed"] >= 1

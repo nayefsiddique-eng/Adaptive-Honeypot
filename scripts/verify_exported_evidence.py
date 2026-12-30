@@ -9,8 +9,10 @@ fields, orphan/duplicate records, broken joins, truncation, and chain replacemen
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -69,12 +71,21 @@ def verify_trial_bundle(
         errors.append("Duplicate event_id in raw events")
     event_map = {e["event_id"]: e for e in events}
 
+    is_upgraded = (
+        any(e.get("connection_id") is not None for e in events)
+        or any("selected_policy_preimage" in d for d in decisions)
+        or any("observation_id" in o for o in client_obs)
+    )
     for e in events:
+        has_pre = False
         for pre_key in ("sanitized_payload", "raw_payload"):
             if pre_key in e and e[pre_key] is not None:
+                has_pre = True
                 recomputed_raw = sha256_text(str(e[pre_key]))
                 if recomputed_raw != e["raw_payload_hash"]:
                     errors.append(f"{pre_key} preimage hash mismatch for event_id={e['event_id']}")
+        if is_upgraded and not has_pre:
+            errors.append(f"Missing raw payload preimage for upgraded event_id={e['event_id']}")
 
     # 2. Decision uniqueness & bidirectional event <-> decision join
     dec_ids = [d["decision_id"] for d in decisions]
@@ -130,12 +141,35 @@ def verify_trial_bundle(
         if d.get("connection_seq") is not None and a.get("connection_seq") != d.get("connection_seq"):
             errors.append(f"Ack-decision connection_seq mismatch for decision_id={did}")
 
-    # 4. Independent client observation verification (strict: all observations must match)
+    # 4. Independent client observation verification (strict one-to-one, unique IDs, ordered steps, preimage digests)
     if len(client_obs) != len(events):
         errors.append(f"Client observation count mismatch: expected {len(events)}, got {len(client_obs)}")
+
+    obs_ids = [o.get("observation_id") for o in client_obs if o.get("observation_id") is not None]
+    if obs_ids:
+        if len(obs_ids) != len(client_obs):
+            errors.append("Partial observation_id coverage across client observations")
+        if len(obs_ids) != len(set(obs_ids)):
+            errors.append("Duplicate observation_id in client observations")
+
+    steps = [o.get("step") for o in client_obs if o.get("step") is not None]
+    if steps:
+        if len(steps) != len(client_obs):
+            errors.append("Partial step coverage across client observations")
+        elif steps != list(range(1, len(client_obs) + 1)):
+            errors.append(f"Invalid or out-of-order client observation steps: {steps}")
+
     matched_obs_count = 0
-    ack_proto_hashes = {(a["protocol"].lower(), a["observed_response_hash"]) for a in acks}
+    ack_pool = Counter((a["protocol"].lower(), a["observed_response_hash"]) for a in acks)
     for idx, obs in enumerate(client_obs):
+        if obs.get("client_wire_b64") is not None and obs.get("raw_wire_hash") is not None:
+            raw_b = base64.b64decode(obs["client_wire_b64"].encode("ascii"))
+            if hashlib.sha256(raw_b).hexdigest() != obs["raw_wire_hash"]:
+                errors.append(f"Client wire preimage hash mismatch at observation #{idx}")
+        if obs.get("canonical_response_text") is not None and obs.get("canonical_response_hash") is not None:
+            if sha256_text(str(obs["canonical_response_text"])) != obs["canonical_response_hash"]:
+                errors.append(f"Client canonical_response_text hash mismatch at observation #{idx}")
+
         did = obs.get("decision_id")
         obs_h = obs.get("observed_hash") or obs.get("observed_response_hash")
         if did:
@@ -147,10 +181,12 @@ def verify_trial_bundle(
             else:
                 matched_obs_count += 1
         elif obs_h and obs.get("protocol"):
-            if (str(obs["protocol"]).lower(), obs_h) in ack_proto_hashes:
+            key = (str(obs["protocol"]).lower(), obs_h)
+            if ack_pool[key] > 0:
+                ack_pool[key] -= 1
                 matched_obs_count += 1
             else:
-                errors.append(f"Unmatched or modified client observation #{idx} for protocol={obs.get('protocol')}")
+                errors.append(f"Unmatched or duplicate client observation #{idx} for protocol={obs.get('protocol')}")
         else:
             errors.append(f"Malformed client observation #{idx} missing hash/protocol")
     if matched_obs_count == 0:
@@ -226,12 +262,24 @@ def verify_trial_bundle(
             errors.append(f"Chain decision raw_payload_hash mismatch for decision_id={did}")
         if crec["applied_policy_hash"] != d["applied_policy_hash"]:
             errors.append(f"Chain decision applied_policy_hash mismatch for decision_id={did}")
+        if d.get("connection_id") is not None and crec.get("connection_id") != d.get("connection_id"):
+            errors.append(f"Chain-decision connection_id mismatch for decision_id={did}")
+        if d.get("connection_seq") is not None and crec.get("connection_seq") != d.get("connection_seq"):
+            errors.append(f"Chain-decision connection_seq mismatch for decision_id={did}")
+        if d.get("selected_policy_preimage") is not None:
+            recomputed_sel = sha256_text(canonical_json(d["selected_policy_preimage"]))
+            if recomputed_sel != d["applied_policy_hash"]:
+                errors.append(f"Selected policy preimage hash mismatch for decision_id={did}")
 
     for did, a in ack_map.items():
         crec = chain_ack_map.get(did)
         if crec is None:
             errors.append(f"Missing chain acknowledgement record for decision_id={did}")
             continue
+        if a.get("connection_id") is not None and crec.get("connection_id") != a.get("connection_id"):
+            errors.append(f"Chain-ack connection_id mismatch for decision_id={did}")
+        if a.get("connection_seq") is not None and crec.get("connection_seq") != a.get("connection_seq"):
+            errors.append(f"Chain-ack connection_seq mismatch for decision_id={did}")
         expected_applied_hash = sha256_text(canonical_json({
             "decision_id": a["decision_id"],
             "applied_profile": a["applied_profile"],

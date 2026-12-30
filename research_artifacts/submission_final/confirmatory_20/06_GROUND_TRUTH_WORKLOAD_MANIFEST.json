@@ -1,0 +1,2482 @@
+{
+  "pilot_s7001_adaptive_cmarl": {
+    "trial_id": "pilot_s7001_adaptive_cmarl",
+    "seed": 7001,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7001_random": {
+    "trial_id": "pilot_s7001_random",
+    "seed": 7001,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7001_rule_based": {
+    "trial_id": "pilot_s7001_rule_based",
+    "seed": 7001,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7001_static": {
+    "trial_id": "pilot_s7001_static",
+    "seed": 7001,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7002_rule_based": {
+    "trial_id": "pilot_s7002_rule_based",
+    "seed": 7002,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7002_random": {
+    "trial_id": "pilot_s7002_random",
+    "seed": 7002,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7002_adaptive_cmarl": {
+    "trial_id": "pilot_s7002_adaptive_cmarl",
+    "seed": 7002,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7002_static": {
+    "trial_id": "pilot_s7002_static",
+    "seed": 7002,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7003_adaptive_cmarl": {
+    "trial_id": "pilot_s7003_adaptive_cmarl",
+    "seed": 7003,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7003_random": {
+    "trial_id": "pilot_s7003_random",
+    "seed": 7003,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7003_rule_based": {
+    "trial_id": "pilot_s7003_rule_based",
+    "seed": 7003,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7003_static": {
+    "trial_id": "pilot_s7003_static",
+    "seed": 7003,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7004_adaptive_cmarl": {
+    "trial_id": "pilot_s7004_adaptive_cmarl",
+    "seed": 7004,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7004_static": {
+    "trial_id": "pilot_s7004_static",
+    "seed": 7004,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7004_rule_based": {
+    "trial_id": "pilot_s7004_rule_based",
+    "seed": 7004,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7004_random": {
+    "trial_id": "pilot_s7004_random",
+    "seed": 7004,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7005_static": {
+    "trial_id": "pilot_s7005_static",
+    "seed": 7005,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7005_random": {
+    "trial_id": "pilot_s7005_random",
+    "seed": 7005,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7005_rule_based": {
+    "trial_id": "pilot_s7005_rule_based",
+    "seed": 7005,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  },
+  "pilot_s7005_adaptive_cmarl": {
+    "trial_id": "pilot_s7005_adaptive_cmarl",
+    "seed": 7005,
+    "expected_event_count": 11,
+    "items": [
+      {
+        "step": 1,
+        "protocol": "http",
+        "conn_group": "http-1",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/login",
+        "expected_payload": "GET /login",
+        "auth_outcome": null
+      },
+      {
+        "step": 2,
+        "protocol": "http",
+        "conn_group": "http-2",
+        "conn_seq": 1,
+        "kind": "http_request",
+        "method": "GET",
+        "path": "/.env",
+        "expected_payload": "GET /.env",
+        "auth_outcome": null
+      },
+      {
+        "step": 3,
+        "protocol": "http",
+        "conn_group": "http-3",
+        "conn_seq": 1,
+        "kind": "http_login",
+        "method": "POST",
+        "path": "/login",
+        "expected_payload": "login:admin:admin",
+        "auth_outcome": null
+      },
+      {
+        "step": 4,
+        "protocol": "ssh",
+        "conn_group": "ssh-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 5,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 6,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 2,
+        "kind": "command",
+        "command": "whoami",
+        "expected_payload": "whoami",
+        "auth_outcome": null
+      },
+      {
+        "step": 7,
+        "protocol": "ssh",
+        "conn_group": "ssh-2",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "ls -la /root",
+        "expected_payload": "ls -la /root",
+        "auth_outcome": null
+      },
+      {
+        "step": 8,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 1,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "invalid-fixture",
+        "expected_payload": "admin:invalid-fixture",
+        "auth_outcome": "rejected"
+      },
+      {
+        "step": 9,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 2,
+        "kind": "auth_attempt",
+        "username": "admin",
+        "password": "admin",
+        "expected_payload": "admin:admin",
+        "auth_outcome": "accepted"
+      },
+      {
+        "step": 10,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 3,
+        "kind": "command",
+        "command": "id",
+        "expected_payload": "id",
+        "auth_outcome": null
+      },
+      {
+        "step": 11,
+        "protocol": "telnet",
+        "conn_group": "telnet-1",
+        "conn_seq": 4,
+        "kind": "command",
+        "command": "uname -a",
+        "expected_payload": "uname -a",
+        "auth_outcome": null
+      }
+    ]
+  }
+}

@@ -83,6 +83,7 @@ def append_evidence_record(
     timing_scope: str = "current_interaction",
     connection_id: Optional[str] = None,
     connection_seq: Optional[int] = None,
+    selected_policy_json: Optional[str] = None,
     commit: bool = True,
 ) -> EvidenceRecord:
     """
@@ -131,6 +132,7 @@ def append_evidence_record(
             fallback_used=fallback_used,
             timing_scope=timing_scope,
             canonical_payload=canonical_str,
+            selected_policy_json=selected_policy_json,
             prev_hash=prev_hash,
             record_hash=record_hash,
         )

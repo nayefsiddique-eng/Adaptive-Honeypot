@@ -1,0 +1,8 @@
+condition,planned_events,buffered_events,recovered_events,correlated_acks,original_response_hash_matches,dup_acks,chain_valid
+management_service_unavailable,3,3,3,3,3,0,True
+management_response_timeout,3,3,3,3,3,0,True
+buffered_evidence_replay_after_process_termination,3,3,3,3,3,0,True
+interrupted_client_connection,2,0,5,5,5,0,True
+duplicate_acknowledgement_delivery,1,0,1,1,1,0,True
+management_service_restart,2,0,2,2,2,0,True
+listener_process_restart,2,0,2,2,2,0,True

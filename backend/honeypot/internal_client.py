@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import ipaddress
 import json
@@ -180,6 +181,7 @@ def buffer_outage_event(
         "fallback_policy": dict(DEFAULT_LOCAL_FALLBACK_POLICY),
         "original_observed_response_hash": orig_obs_hash,
         "original_canonical_response_hash": orig_canon_hash,
+        "original_server_response_b64": meta.get("original_server_response_b64"),
         "recovery_evidence_source": "original_listener_response" if orig_obs_hash else "synthetic_outage_marker",
     }
     with _BUFFER_LOCK:
@@ -199,6 +201,37 @@ def buffer_outage_event(
             f.flush()
             os.fsync(f.fileno())
     return True
+
+
+def attach_listener_response_to_buffer(
+    event_uuid: Optional[str],
+    observed_response_hash: str,
+    *,
+    canonical_response_hash: Optional[str] = None,
+    server_response_b64: Optional[str] = None,
+) -> bool:
+    """Update an already-buffered outage record with the actual response produced by the listener."""
+    path = _get_buffer_path()
+    if not event_uuid or path is None or not path.exists():
+        return False
+    updated = False
+    with _BUFFER_LOCK:
+        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        new_lines: List[str] = []
+        for ln in lines:
+            item = json.loads(ln)
+            if item.get("event_uuid") == event_uuid:
+                item["original_observed_response_hash"] = observed_response_hash
+                if canonical_response_hash:
+                    item["original_canonical_response_hash"] = canonical_response_hash
+                if server_response_b64:
+                    item["original_server_response_b64"] = server_response_b64
+                item["recovery_evidence_source"] = "original_listener_response"
+                updated = True
+            new_lines.append(json.dumps(item, sort_keys=True))
+        if updated:
+            path.write_text("\n".join(new_lines) + ("\n" if new_lines else ""), encoding="utf-8")
+    return updated
 
 
 async def reconcile_buffered_events(
@@ -264,6 +297,8 @@ async def reconcile_buffered_events(
                         "fallback_reason": item.get("fallback_reason"),
                         "raw_payload_hash": pol["raw_payload_hash"],
                         "observed_response_hash": ack_obs_hash,
+                        "canonical_response_hash": item.get("original_canonical_response_hash"),
+                        "server_response_b64": item.get("original_server_response_b64"),
                         "timing_scope": "buffered_reconciliation",
                         "ack_latency_ms": 0.0,
                     },
@@ -443,11 +478,17 @@ async def report_event_and_get_policy(
     and return a validated, bounded policy envelope (or explicit safe fallback).
     """
     global _FAILED_INGEST_COUNT
+    meta = dict(event_payload.get("metadata") or {})
+    if "event_uuid" not in meta:
+        meta["event_uuid"] = str(uuid.uuid4())
+        event_payload = dict(event_payload, metadata=meta)
+    ev_uuid = meta["event_uuid"]
     try:
         response = await client.post(ingest_url, json=event_payload)
         response.raise_for_status()
         data = response.json()
         parsed = parse_and_validate_policy(data, min_epoch=min_epoch)
+        parsed["event_uuid"] = ev_uuid
         if parsed["fallback_used"]:
             buffer_outage_event(event_payload, str(parsed.get("fallback_reason") or "malformed_policy"), service_logger)
         return parsed
@@ -462,6 +503,7 @@ async def report_event_and_get_policy(
         )
         fallback = parse_and_validate_policy(None)
         fallback["fallback_reason"] = "http_status_error"
+        fallback["event_uuid"] = ev_uuid
         buffer_outage_event(event_payload, "http_status_error", service_logger)
         return fallback
     except Exception as exc:
@@ -474,6 +516,7 @@ async def report_event_and_get_policy(
         )
         fallback = parse_and_validate_policy(None)
         fallback["fallback_reason"] = "transport_error"
+        fallback["event_uuid"] = ev_uuid
         buffer_outage_event(event_payload, "transport_error", service_logger)
         return fallback
 

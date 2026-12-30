@@ -12,6 +12,7 @@ is reported in real-time to the PRAETOR backend API at /api/logs/ingest.
 """
 
 import asyncio
+import base64
 import logging
 import os
 import time
@@ -20,6 +21,7 @@ from aiohttp import web
 import httpx
 
 from backend.honeypot.internal_client import (
+    attach_listener_response_to_buffer,
     create_ingest_client,
     report_event_and_get_policy,
     send_policy_ack,
@@ -248,7 +250,16 @@ async def handle_request(request: web.Request) -> web.Response:
         content_type = "text/html"
         status_code = 200
 
-    observed_hash = sha256_response(f"{status_code}|{applied_banner}|{body_out}")
+    raw_http_bytes = f"{status_code}|{applied_banner}|{body_out}".encode("utf-8", errors="ignore")
+    observed_hash = sha256_response(raw_http_bytes)
+    server_b64 = base64.b64encode(raw_http_bytes).decode("ascii")
+    if policy_env.get("fallback_used"):
+        attach_listener_response_to_buffer(
+            policy_env.get("event_uuid"),
+            observed_hash,
+            canonical_response_hash=observed_hash,
+            server_response_b64=server_b64,
+        )
     ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
     client = await get_http_client()
     await send_policy_ack(
@@ -270,6 +281,8 @@ async def handle_request(request: web.Request) -> web.Response:
             "fallback_reason": policy_env["fallback_reason"],
             "raw_payload_hash": policy_env["raw_payload_hash"],
             "observed_response_hash": observed_hash,
+            "canonical_response_hash": observed_hash,
+            "server_response_b64": server_b64,
             "timing_scope": "current_interaction",
             "ack_latency_ms": ack_latency_ms,
         },

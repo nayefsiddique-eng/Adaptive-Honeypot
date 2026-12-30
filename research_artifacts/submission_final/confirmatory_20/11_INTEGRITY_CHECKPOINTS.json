@@ -1,0 +1,182 @@
+[
+  {
+    "trial_id": "pilot_s7001_adaptive_cmarl",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "f175b3ea1e19f05b83c781d7e4f8b8a516d3d427fea1166f04edb55d46147d6d",
+    "tail_hash": "7cbc48a38573af58842b530c643b0c6ea6619c7e2069744fd9d300841d4ba538",
+    "checkpoint_hash": "c7c862997e36935b62798086496deabdacbecb9bd9b4531774f316d7df4eadc6"
+  },
+  {
+    "trial_id": "pilot_s7001_random",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "91203cc4eb22244f159b197ee966884989effe937c7c4d330363db93bef57df2",
+    "tail_hash": "23f3388101dc08d1f8ea29534b425a193af0de72e174a3ad7e385035e9563a28",
+    "checkpoint_hash": "7d0d7aff2c9418e13d5a4eb0f143c4157a35c07f45006afe8ab5b5abdc792d80"
+  },
+  {
+    "trial_id": "pilot_s7001_rule_based",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "57850b755ae8f3c776be55297c89ec1beb3dd68bf7239e299965ab64f380b5ee",
+    "tail_hash": "1e03fe325dc965c38f24e6f72a73129a0e7681e0a68fbaea977775252b22e058",
+    "checkpoint_hash": "6f3c21bab7cd64a642ec8de8b00bc498ca9c34b8954b5ef9ee757efbbc211c8a"
+  },
+  {
+    "trial_id": "pilot_s7001_static",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "cf54e068d1677181812f9a0e610e3be10293eacf314d100033d216d7f4edd2f1",
+    "tail_hash": "f765528d19c426a5a9bc441f0b368968f3a5a6bee7a238e606ffd83c115003f6",
+    "checkpoint_hash": "fbfa250ec52c03c6ab543159bd2ddc4f311ff92e49f2105c3b1a022d8e86aa86"
+  },
+  {
+    "trial_id": "pilot_s7002_rule_based",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "3d59f081758821ad89fdcd24c93711ed9332d4585443766986379a132436758f",
+    "tail_hash": "5f489a9fb90158c7653eee031f1221e96fe5eb67cc66241b7a183741ac18807c",
+    "checkpoint_hash": "b8833f5909d245ebfaf587ab7ccc5861558434deaec807987140591bfcf76dbf"
+  },
+  {
+    "trial_id": "pilot_s7002_random",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "d17bb64f76ea4bddfa97d5ca0e0d58c7ae9e0354af803567a2c6169305b98690",
+    "tail_hash": "bbb7bc803c3ff3d959c8c31850cd1ada257ca9a8fa40f5e3de758edacf6e47a6",
+    "checkpoint_hash": "80f5282f65b5e2815519e575b446bf5cc70c0bab20d71369e98735ed2f3bf158"
+  },
+  {
+    "trial_id": "pilot_s7002_adaptive_cmarl",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "38df93351ad731c37c356a33b79c22d0d5dd8fd17dac5830abc41a1671c87c4c",
+    "tail_hash": "02f3947e113f770cef0d9480d003c158795d3f853bb59cf5128b30ada9a279f5",
+    "checkpoint_hash": "83d3075094b826860249f763dbbaef5e8f652e42cb2c1382b13b049358fc5116"
+  },
+  {
+    "trial_id": "pilot_s7002_static",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "47c6c04bf09b5d73911515689867dba24fa76cb00ea476ab28047dc413976d2d",
+    "tail_hash": "3713f5a42e01740a3c91ed5fa4af02b68e020db73c179af4af89d6ac4e9700cc",
+    "checkpoint_hash": "d5f538a721fd1daf53beeaf2ffb9d9dcedd11ce555565f17a23d346ea1983b3d"
+  },
+  {
+    "trial_id": "pilot_s7003_adaptive_cmarl",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "d77bd572a742060d9699cf1042f432c40ba98b50c96150b85bb42c71d8778b20",
+    "tail_hash": "94b18fb3a973f3e0178881aba5c6f4b3e4bd4cfdfd909c4678c3b279b42cdf0c",
+    "checkpoint_hash": "282f5d3cd155712819ea35928b3949cbfa229c4d0a5b9d6680bdfeda52e3e069"
+  },
+  {
+    "trial_id": "pilot_s7003_random",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "d2c477d9d7d988d4b2490633bac20f77482012df864514dec7a40a3d6aab95b3",
+    "tail_hash": "d40509b213665c3baf0bf290c8af4c761f46b4ae15e69e0fc29a4243b3dc06a4",
+    "checkpoint_hash": "db808dffe3058a16ab59438406be8328913d2b79433505d9a6872dbb85e77837"
+  },
+  {
+    "trial_id": "pilot_s7003_rule_based",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "d6501f5ec6f5a3e66da75cb39d1cbb030791ae2e249a959d2875fe60fd101b68",
+    "tail_hash": "848c13544b03bdafd3e99bf3161e2343e119eb92a321dc67691a8f104df4bb43",
+    "checkpoint_hash": "150e55de951fccc4fdc6c38790d75f1699294186a8cb37157c7b076afa2e6536"
+  },
+  {
+    "trial_id": "pilot_s7003_static",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "c8abe698377390de5c65d54e92f8325796a1f720cba0308ab1c2aa0e656823d8",
+    "tail_hash": "8e28af207839e198ad9072ccbb6a7d4229baa39aca675c951f86b3ed94a989aa",
+    "checkpoint_hash": "fffaaada777cddeb53f12f65a9f01687a9687d2d81bc83095fc62961d1161760"
+  },
+  {
+    "trial_id": "pilot_s7004_adaptive_cmarl",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "15b2500b3b1a2f7a09ecf08d1db1cc11e333c62aa8db9fafff6851e6117436c3",
+    "tail_hash": "f23778205c25bc7bfd37303833edac23b379ddaa101f22b957b044575f777db0",
+    "checkpoint_hash": "391a6f5615ee8749dd7438622e026be87e19eedf39200b1eb59cc2a7b4ef9156"
+  },
+  {
+    "trial_id": "pilot_s7004_static",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "a3b3b500775b332c6ca03eb8bd03af0239c3a1b6a4e8df0851208fbacda84ba9",
+    "tail_hash": "75bb15106057551a94e801ec070462d18b68b59ef73bbc7bbd413c7827d8d237",
+    "checkpoint_hash": "00dfeb32ae3c4810815cf762f30cc7645ffeb3f19625f42cf608787f8e373a1b"
+  },
+  {
+    "trial_id": "pilot_s7004_rule_based",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "c54e4ed2ab57e6ac897f0c856d76207a5533b8049e3a477c0e2a8e0350ffaa11",
+    "tail_hash": "6fd5fe31e91d8e3f2ab61e39d64bd9a79b924e41cb11940ba72fdd4dba0195bd",
+    "checkpoint_hash": "d5a99eb321d62c560450110a86a4b6be1844d9a35de19100588666cecc05e8fa"
+  },
+  {
+    "trial_id": "pilot_s7004_random",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "fa1dde4a9630c1c253e132a3c75682b772ea1424d00be997cc6718009c961025",
+    "tail_hash": "80bbf1d39345dca777d55219772ecf9691f74f130d1535cb99800d78aeeb134c",
+    "checkpoint_hash": "b7aa2d1610078188ea1ff76d912aabdcdb4780e0ee6c8a43f032ae3cc07f251c"
+  },
+  {
+    "trial_id": "pilot_s7005_static",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "e68b29745918b424ecf2872197567b7f2a8ca6e37ae36237eb9a7a0b15413e3d",
+    "tail_hash": "617f53178dd82dce9ea627d3557e06dc139e87a6cbf1b42310adf71ce5e57d66",
+    "checkpoint_hash": "6eb3eed7da135a4d7d9bdf3c4e95778609fe78b16bd4ea9a18cff20115037170"
+  },
+  {
+    "trial_id": "pilot_s7005_random",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "1eb2c252dd1ffe2125aa8c0353bc82b6c12356fd9781704cc608b072e3dde640",
+    "tail_hash": "e9bfecf85cff8e80a2b16a82e274f5a774204f10f7e18555d1c38d84e879ffbc",
+    "checkpoint_hash": "82c08ba7bb6c109e3e50878bc96afd76954eef131e25138569c3463287c5cc6d"
+  },
+  {
+    "trial_id": "pilot_s7005_rule_based",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "b220e7e89697eeffec5cc30ddd9721a6e66d0b421435ce6836c888a671789378",
+    "tail_hash": "6f064e82a98855cc225213b10e8cc5e8b7704701275eae5f8613611f333c994e",
+    "checkpoint_hash": "17294aa16ecefe057a189fbfd8c15b3f43e2f0c469d20ded40680f44fea83cf2"
+  },
+  {
+    "trial_id": "pilot_s7005_adaptive_cmarl",
+    "start_seq": 1,
+    "end_seq": 22,
+    "record_count": 22,
+    "head_hash": "44af9210bab84318434ff48718e1b75f3dba59e8123d21bb58324cfc8d7da409",
+    "tail_hash": "ccc0853c32afc198c4e21dd9ad9e63acbdbadbb48b0ca25d7d2b54a41dfe61d5",
+    "checkpoint_hash": "26ede10db690bddd19ac38743b1146505b89cdee8dc05a87923bc722b87abd58"
+  }
+]

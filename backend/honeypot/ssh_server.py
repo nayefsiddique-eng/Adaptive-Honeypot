@@ -347,8 +347,9 @@ async def handle_session(process):
                 continue
 
             # Report the raw command and await policy for the CURRENT interaction
+            import base64 as _base64
             import time as _time
-            from backend.honeypot.internal_client import send_policy_ack, sha256_canonical_response, sha256_response
+            from backend.honeypot.internal_client import attach_listener_response_to_buffer, send_policy_ack, sha256_canonical_response, sha256_response
 
             conn_seq += 1
             t_ack_start = _time.perf_counter()
@@ -367,6 +368,14 @@ async def handle_session(process):
             output = dispatch_command(fs, line)
             resp_text = "logout\r\n" if output is None else ((output + "\r\n") if output else "")
             observed_hash = sha256_canonical_response(resp_text)
+            server_b64 = _base64.b64encode(resp_text.encode("utf-8", errors="ignore")).decode("ascii")
+            if policy_env.get("fallback_used"):
+                attach_listener_response_to_buffer(
+                    policy_env.get("event_uuid"),
+                    observed_hash,
+                    canonical_response_hash=observed_hash,
+                    server_response_b64=server_b64,
+                )
             ack_latency_ms = round((_time.perf_counter() - t_ack_start) * 1000.0, 3)
 
             client = await get_http_client()
@@ -389,6 +398,8 @@ async def handle_session(process):
                     "fallback_reason": policy_env["fallback_reason"],
                     "raw_payload_hash": policy_env["raw_payload_hash"],
                     "observed_response_hash": observed_hash,
+                    "canonical_response_hash": observed_hash,
+                    "server_response_b64": server_b64,
                     "timing_scope": "current_interaction",
                     "ack_latency_ms": ack_latency_ms,
                 },

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import csv
 import hashlib
 import json
@@ -116,7 +117,8 @@ async def _run_http_workload(http_port: int) -> List[Dict[str, Any]]:
                 r = await client.post(f"http://127.0.0.1:{http_port}{path}", data=data)
             lat_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             banner = r.headers.get("Server", "")
-            obs_hash = sha256_response(f"{r.status_code}|{banner}|{r.text}")
+            raw_http_bytes = f"{r.status_code}|{banner}|{r.text}".encode("utf-8", errors="ignore")
+            obs_hash = sha256_response(raw_http_bytes)
             obs.append({
                 "step": step,
                 "protocol": "http",
@@ -125,6 +127,10 @@ async def _run_http_workload(http_port: int) -> List[Dict[str, Any]]:
                 "kind": "http_login" if method == "POST" else "http_request",
                 "status_code": r.status_code,
                 "observed_banner": banner,
+                "client_wire_b64": base64.b64encode(raw_http_bytes).decode("ascii"),
+                "raw_wire_hash": obs_hash,
+                "canonical_response_text": f"{r.status_code}|{banner}|{r.text}",
+                "canonical_response_hash": obs_hash,
                 "observed_response_hash": obs_hash,
                 "latency_ms": lat_ms,
                 "body_preview": r.text[:120],
@@ -191,12 +197,15 @@ async def _run_ssh_workload(ssh_port: int) -> List[Dict[str, Any]]:
                 except asyncio.TimeoutError:
                     if "\nroot@" in buf.replace("\r\n", "\n") and buf.rstrip().endswith("#"):
                         break
-            # Preserve both raw wire hash and canonicalized response hash
+            # Preserve both raw wire bytes/hash and canonicalized response text/hash
             canon_text = canonicalize_terminal_response(buf, command=cmd)
+            wire_bytes = buf.encode("utf-8", errors="ignore")
             obs.append({
                 "step": step, "protocol": "ssh", "conn_group": "ssh-2", "conn_seq": seq,
                 "kind": "command", "command": cmd,
-                "raw_wire_hash": sha256_response(buf),
+                "client_wire_b64": base64.b64encode(wire_bytes).decode("ascii"),
+                "raw_wire_hash": sha256_response(wire_bytes),
+                "canonical_response_text": canon_text,
                 "canonical_response_hash": sha256_canonical_response(buf, command=cmd),
                 "observed_response_hash": sha256_response(canon_text),
                 "output_preview": canon_text[:160],
@@ -264,9 +273,15 @@ async def _run_telnet_workload(telnet_port: int) -> List[Dict[str, Any]]:
             raw_out = await _read_until(b"# ")
             body = raw_out.split("\r\nroot@")[0]
             resp_text = (body.strip("\r\n") + "\r\n") if body.strip() else ""
+            wire_bytes = raw_out.encode("utf-8", errors="ignore")
+            canon_text = canonicalize_terminal_response(resp_text)
             obs.append({
                 "step": step, "protocol": "telnet", "conn_group": "telnet-1", "conn_seq": seq,
                 "kind": "command", "command": cmd,
+                "client_wire_b64": base64.b64encode(wire_bytes).decode("ascii"),
+                "raw_wire_hash": sha256_response(wire_bytes),
+                "canonical_response_text": canon_text,
+                "canonical_response_hash": sha256_response(canon_text),
                 "observed_response_hash": sha256_response(resp_text),
                 "output_preview": resp_text[:160],
                 "latency_ms": round((time.perf_counter() - tc) * 1000.0, 3),
@@ -310,7 +325,12 @@ def _export_trial_db(db_path: Path, trial_id: str, policy_mode: str, seed: int) 
             }
             chain.append(row_dict)
             if r["record_type"] == "decision":
-                decisions.append(row_dict)
+                dec_dict = dict(row_dict)
+                sel_json = r["selected_policy_json"] if "selected_policy_json" in r.keys() else None
+                if sel_json:
+                    dec_dict["selected_policy_preimage"] = json.loads(sel_json)
+                    dec_dict["selected_policy_hash"] = r["applied_policy_hash"]
+                decisions.append(dec_dict)
 
         acks = []
         for r in conn.execute("SELECT * FROM policy_acknowledgements ORDER BY id ASC"):
@@ -324,6 +344,8 @@ def _export_trial_db(db_path: Path, trial_id: str, policy_mode: str, seed: int) 
                 "applied_decoy_files": json.loads(r["applied_decoy_files"] or "[]"),
                 "fallback_used": bool(r["fallback_used"]), "fallback_reason": r["fallback_reason"],
                 "observed_response_hash": r["observed_response_hash"],
+                "canonical_response_hash": r["canonical_response_hash"] if "canonical_response_hash" in r.keys() else None,
+                "server_response_b64": r["server_response_b64"] if "server_response_b64" in r.keys() else None,
                 "timing_scope": r["timing_scope"], "ack_latency_ms": r["ack_latency_ms"],
             })
 
@@ -554,6 +576,7 @@ async def run_single_trial(trial_id: str, seed: int, policy_mode: str, env_overr
             o["trial_id"] = trial_id
             o["policy_mode"] = policy_mode
             o["seed"] = seed
+            o["observation_id"] = f"{trial_id}:step:{o['step']}"
 
         manifest = build_workload_manifest(trial_id, seed)
         exported = _export_trial_db(db_path, trial_id, policy_mode, seed)
@@ -684,7 +707,7 @@ async def run_suite(seeds: List[int], mode: str) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if mode == "pilot":
         (OUT_DIR / "pilot_summary.json").write_text(json.dumps(all_summaries, indent=2), encoding="utf-8")
-        if OUT_DIR.name != "ssh_canonical_pilot":
+        if OUT_DIR.name not in {"ssh_canonical_pilot", "confirmatory_20"}:
             return
 
     (OUT_DIR / "06_GROUND_TRUTH_WORKLOAD_MANIFEST.json").write_text(json.dumps(manifests, indent=2), encoding="utf-8")

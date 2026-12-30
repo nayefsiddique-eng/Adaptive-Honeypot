@@ -344,11 +344,12 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
         decision_id = str(uuid.uuid4())
         policy_epoch = int(time.time() * 1000)
         raw_payload_hash = sha256_text(req.payload or "")
-        applied_policy_hash = sha256_text(canonical_json({
+        selected_policy_preimage = {
             "decision_id": decision_id,
             "recommended_strategy": action_str,
             "deception": deception,
-        }))
+        }
+        applied_policy_hash = sha256_text(canonical_json(selected_policy_preimage))
         if os.environ.get("PRAETOR_DISABLE_EVIDENCE_CORRELATION", "0") == "1":
             db.commit()
             db.refresh(log)
@@ -367,6 +368,7 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
                 timing_scope="decision_issued",
                 connection_id=log.connection_id,
                 connection_seq=log.connection_seq,
+                selected_policy_json=canonical_json(selected_policy_preimage),
                 commit=True,
             )
             db.refresh(log)
@@ -421,6 +423,8 @@ class PolicyAckRequest(BaseModel):
     fallback_reason: Optional[str] = None
     raw_payload_hash: str = ""
     observed_response_hash: str
+    canonical_response_hash: Optional[str] = None
+    server_response_b64: Optional[str] = None
     timing_scope: str = "current_interaction"
     ack_latency_ms: float = 0.0
     connection_id: Optional[str] = None
@@ -476,6 +480,8 @@ def _append_ack(req: PolicyAckRequest, db: Session):
             fallback_used=req.fallback_used,
             fallback_reason=req.fallback_reason,
             observed_response_hash=req.observed_response_hash,
+            canonical_response_hash=req.canonical_response_hash,
+            server_response_b64=req.server_response_b64,
             timing_scope=req.timing_scope,
             ack_latency_ms=req.ack_latency_ms,
         )
