@@ -1,0 +1,10 @@
+{
+  "n_seed_blocks": 5,
+  "n_trials_total": 20,
+  "flat_logs_ablation_mean_f1": 0.3333,
+  "correlated_praetor_mean_f1": 1.0,
+  "mean_f1_gain": 0.6667,
+  "wilcoxon_stat_seed_level": 0.0,
+  "p_value_seed_level": 0.0625,
+  "cowrie_native_logs": "PENDING_LINUX_DOCKER"
+}

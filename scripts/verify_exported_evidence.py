@@ -12,11 +12,32 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 GENESIS_HASH = "GENESIS"
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+_PROMPT_RE = re.compile(r"^root@[^:\s]+:[^\s#]*#\s*$")
+
+
+def _canonicalize_terminal(text: str, *, command: Optional[str] = None) -> str:
+    cleaned = _ANSI_RE.sub("", text or "")
+    cleaned = cleaned.replace("\r\r\n", "\n").replace("\r\n", "\n").replace("\r", "\n")
+    lines = cleaned.split("\n")
+    if command is not None and lines and lines[0].strip() == command.strip():
+        lines = lines[1:]
+    filtered = [ln for ln in lines if not _PROMPT_RE.match(ln.strip())]
+    while filtered and not filtered[0].strip():
+        filtered.pop(0)
+    while filtered and not filtered[-1].strip():
+        filtered.pop()
+    return ("\n".join(filtered) + "\n") if filtered else ""
+
+
+def _auth_outcome_hash(protocol: str, accepted: bool) -> str:
+    return sha256_text(f"auth-outcome-v1|{protocol.lower()}|{'accepted' if accepted else 'rejected'}")
 
 
 def canonical_json(data: Dict[str, Any]) -> str:
@@ -202,6 +223,11 @@ def verify_trial_bundle(
             errors.append(f"Invalid or out-of-order client observation steps: {steps}")
 
     matched_obs_count = 0
+    ordered_events = sorted(events, key=lambda e: int(e["event_id"]))
+    ack_by_event = {a["event_id"]: a for a in acks}
+    conn_id_to_grp: Dict[str, str] = {}
+    grp_to_conn_id: Dict[str, str] = {}
+
     if strict_v2:
         ack_pool = Counter((a["protocol"].lower(), a.get("connection_seq"), a["observed_response_hash"]) for a in acks)
     else:
@@ -214,6 +240,65 @@ def verify_trial_bundle(
         if obs.get("canonical_response_text") is not None and obs.get("canonical_response_hash") is not None:
             if sha256_text(str(obs["canonical_response_text"])) != obs["canonical_response_hash"]:
                 errors.append(f"Client canonical_response_text hash mismatch at observation #{idx}")
+
+        if strict_v2 and idx < len(ordered_events):
+            ev_i = ordered_events[idx]
+            ack_i = ack_by_event.get(ev_i["event_id"])
+            if obs.get("observation_id") and obs.get("step") is not None:
+                if not str(obs["observation_id"]).endswith(f":step:{obs['step']}"):
+                    errors.append(f"v2_strict observation_id/step mismatch at #{idx}")
+            if obs.get("protocol", "").lower() != ev_i["protocol"].lower():
+                errors.append(f"v2_strict positional protocol mismatch at #{idx}")
+            if obs.get("conn_seq") != ev_i.get("connection_seq"):
+                errors.append(f"v2_strict positional conn_seq mismatch at #{idx}")
+            if ack_i is not None:
+                obs_h_i = obs.get("observed_hash") or obs.get("observed_response_hash")
+                if obs_h_i != ack_i["observed_response_hash"]:
+                    errors.append(f"v2_strict positional event-ack-client response mismatch at #{idx} (possible swap)")
+                # Prevent relabelling responses as auth_attempt or vice versa
+                ack_scope = ack_i.get("timing_scope")
+                if obs.get("kind") == "auth_attempt" and ack_scope != "local_auth_outcome":
+                    errors.append(f"v2_strict non-auth interaction relabelled as auth_attempt at #{idx}")
+                if ack_scope == "local_auth_outcome" and obs.get("kind") != "auth_attempt":
+                    errors.append(f"v2_strict auth interaction missing auth_attempt kind at #{idx}")
+                # Check auth_outcome consistency
+                if obs.get("kind") == "auth_attempt":
+                    ao = obs.get("auth_outcome")
+                    if ao not in {"accepted", "rejected"}:
+                        errors.append(f"v2_strict invalid auth_outcome={ao!r} at #{idx}")
+                    elif obs_h_i != _auth_outcome_hash(obs["protocol"], ao == "accepted"):
+                        errors.append(f"v2_strict contradictory auth_outcome={ao!r} vs observed_response_hash at #{idx}")
+                # Check command label consistency
+                if obs.get("kind") == "command":
+                    if obs.get("command") is None or str(obs["command"]) != str(ev_i.get("raw_payload")):
+                        errors.append(f"v2_strict command label mismatch at #{idx}")
+                # Verify canonical_response_text against client_wire_b64 and server_response_b64
+                if obs.get("client_wire_b64") is not None and ack_i.get("server_response_b64") is not None:
+                    cli_text = base64.b64decode(obs["client_wire_b64"].encode("ascii")).decode("utf-8", errors="ignore")
+                    srv_bytes = base64.b64decode(ack_i["server_response_b64"].encode("ascii"))
+                    srv_text = srv_bytes.decode("utf-8", errors="ignore")
+                    if obs["protocol"].lower() == "http":
+                        if obs.get("canonical_response_text") != cli_text:
+                            errors.append(f"v2_strict HTTP canonical_response_text != client_wire_b64 at #{idx}")
+                        if base64.b64decode(obs["client_wire_b64"].encode("ascii")) != srv_bytes:
+                            errors.append(f"v2_strict HTTP client_wire_b64 != server_response_b64 at #{idx}")
+                    else:
+                        re_cli = _canonicalize_terminal(cli_text, command=obs.get("command"))
+                        re_srv = _canonicalize_terminal(srv_text)
+                        if obs.get("canonical_response_text") != re_cli:
+                            errors.append(f"v2_strict terminal canonical_response_text != client_wire_b64 at #{idx}")
+                        if re_cli != re_srv:
+                            errors.append(f"v2_strict terminal client vs server canonical mismatch at #{idx}")
+
+            # Enforce injective connection_id <-> (protocol, conn_group) binding
+            cid = str(ev_i.get("connection_id"))
+            grp = f"{obs.get('protocol','').lower()}:{obs.get('conn_group')}"
+            if cid in conn_id_to_grp and conn_id_to_grp[cid] != grp:
+                errors.append(f"v2_strict connection_id {cid} mapped to multiple conn_groups")
+            if grp in grp_to_conn_id and grp_to_conn_id[grp] != cid:
+                errors.append(f"v2_strict conn_group {grp} mapped to multiple connection_ids")
+            conn_id_to_grp[cid] = grp
+            grp_to_conn_id[grp] = cid
 
         did = obs.get("decision_id")
         obs_h = obs.get("observed_hash") or obs.get("observed_response_hash")
@@ -328,13 +413,19 @@ def verify_trial_bundle(
         if strict_v2 and a.get("server_response_b64") is not None:
             srv_bytes = base64.b64decode(a["server_response_b64"].encode("ascii"))
             if a["protocol"].lower() == "ssh":
-                norm_srv = srv_bytes.decode("utf-8", errors="ignore").replace("\r\r\n", "\n").replace("\r\n", "\n").strip("\n")
-                norm_srv = (norm_srv + "\n") if norm_srv else ""
+                norm_srv = _canonicalize_terminal(srv_bytes.decode("utf-8", errors="ignore"))
                 srv_digest = sha256_text(norm_srv)
+                exp_canon_digest = srv_digest
+            elif a["protocol"].lower() == "telnet":
+                srv_digest = hashlib.sha256(srv_bytes).hexdigest()
+                exp_canon_digest = sha256_text(_canonicalize_terminal(srv_bytes.decode("utf-8", errors="ignore")))
             else:
                 srv_digest = hashlib.sha256(srv_bytes).hexdigest()
+                exp_canon_digest = srv_digest
             if srv_digest != a["observed_response_hash"]:
                 errors.append(f"Server response preimage hash mismatch for decision_id={did}")
+            if a.get("canonical_response_hash") is not None and exp_canon_digest != a["canonical_response_hash"]:
+                errors.append(f"Ack canonical_response_hash mismatch for decision_id={did}")
         expected_applied_hash = sha256_text(canonical_json({
             "decision_id": a["decision_id"],
             "applied_profile": a["applied_profile"],

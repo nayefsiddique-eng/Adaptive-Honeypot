@@ -1,0 +1,4 @@
+control,q1_conn_attribution_acc,q2_auth_outcome_acc,q3_cmd_order_acc,q4_client_resp_acc,tp,fp,fn,universal_precision,universal_recall,universal_f1,universal_answerability,q5_tamper_detection_acc,q6_policy_correspondence_acc,missing_evidence_rate,reconstruction_time_ms
+corrupted_wrong_auth_outcome,1.0,0.75,1.0,0.9091,28,2,2,0.9333,0.9333,0.9333,1.0,1.0,1.0,0.0667,0.2671
+corrupted_missing_records,0.7273,0.75,0.5,0.7273,21,0,9,1.0,0.7,0.8235,1.0,0.0,0.7273,0.3,0.2191
+corrupted_substituted_response,1.0,1.0,1.0,0.8182,28,2,2,0.9333,0.9333,0.9333,1.0,1.0,1.0,0.0667,0.2369

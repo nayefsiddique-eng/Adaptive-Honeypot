@@ -320,6 +320,54 @@ def test_strict_v2_schema_rejects_missing_fields_swaps_and_conn_gaps():
     b["client_obs"][5]["observed_response_hash"] = b["client_obs"][6]["observed_response_hash"]
     assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
 
+    # Task 2 (8 newly identified verifier weaknesses on real exported bundle)
+    # W1: Swapped HTTP observations with renumbered steps
+    b = copy.deepcopy(base)
+    b["client_obs"][0], b["client_obs"][1] = b["client_obs"][1], b["client_obs"][0]
+    b["client_obs"][0]["step"], b["client_obs"][1]["step"] = 1, 2
+    b["client_obs"][0]["observation_id"] = f"{tid}:step:1"
+    b["client_obs"][1]["observation_id"] = f"{tid}:step:2"
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W2: Contradictory authentication outcome
+    b = copy.deepcopy(base)
+    b["client_obs"][3]["auth_outcome"] = "accepted"  # step 4 was rejected
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W3: Modified command label
+    b = copy.deepcopy(base)
+    b["client_obs"][5]["command"] = "cat /etc/passwd"
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W4: Replaced canonical client text and matching self-hash
+    b = copy.deepcopy(base)
+    b["client_obs"][0]["canonical_response_text"] = "200|Apache|forged"
+    b["client_obs"][0]["canonical_response_hash"] = sha256_text("200|Apache|forged")
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W5: Replaced raw client bytes and matching self-hash
+    b = copy.deepcopy(base)
+    forged_b = b"200|Apache|forged-wire"
+    b["client_obs"][0]["client_wire_b64"] = base64.b64encode(forged_b).decode("ascii")
+    b["client_obs"][0]["raw_wire_hash"] = sha256_text(forged_b.decode("ascii"))
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W6: Incorrect acknowledgement canonical digest
+    b = copy.deepcopy(base)
+    b["acks"][0]["canonical_response_hash"] = "a" * 64
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W7: Response relabelled as auth_attempt to bypass mandatory preimages
+    b = copy.deepcopy(base)
+    b["client_obs"][0]["kind"] = "auth_attempt"
+    del b["client_obs"][0]["client_wire_b64"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # W8: Arbitrary client conn_group substitution
+    b = copy.deepcopy(base)
+    b["client_obs"][0]["conn_group"] = b["client_obs"][1]["conn_group"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
 
 def test_strict_verifier_rejects_empty_directory(tmp_path):
     res = verify_directory(tmp_path)
