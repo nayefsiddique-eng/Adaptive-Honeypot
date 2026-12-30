@@ -42,6 +42,7 @@ def verify_trial_bundle(
     checkpoint: Optional[Dict[str, Any]],
     client_obs: List[Dict[str, Any]],
     expected_event_count: Optional[int] = None,
+    strict_v2: bool = False,
 ) -> Dict[str, Any]:
     errors: List[str] = []
 
@@ -72,10 +73,51 @@ def verify_trial_bundle(
     event_map = {e["event_id"]: e for e in events}
 
     is_upgraded = (
-        any(e.get("connection_id") is not None for e in events)
+        strict_v2
+        or any(e.get("connection_id") is not None for e in events)
         or any("selected_policy_preimage" in d for d in decisions)
         or any("observation_id" in o for o in client_obs)
     )
+    if strict_v2:
+        for req_k in ("trial_id", "event_id", "session_id", "connection_id", "connection_seq", "protocol", "raw_payload", "raw_payload_hash"):
+            for e in events:
+                if e.get(req_k) is None:
+                    errors.append(f"v2_strict missing mandatory event field '{req_k}' on event_id={e.get('event_id')}")
+        for req_k in ("decision_id", "event_id", "session_id", "connection_id", "connection_seq", "protocol", "raw_payload_hash", "applied_policy_hash", "selected_policy_preimage"):
+            for d in decisions:
+                if d.get(req_k) is None:
+                    errors.append(f"v2_strict missing mandatory decision field '{req_k}' on decision_id={d.get('decision_id')}")
+        for req_k in ("decision_id", "event_id", "session_id", "connection_id", "connection_seq", "protocol", "applied_profile", "applied_level", "observed_response_hash"):
+            for a in acks:
+                if a.get(req_k) is None:
+                    errors.append(f"v2_strict missing mandatory ack field '{req_k}' on decision_id={a.get('decision_id')}")
+                if a.get("timing_scope") == "current_interaction" and (a.get("server_response_b64") is None or a.get("canonical_response_hash") is None):
+                    errors.append(f"v2_strict missing server response preimage on ack decision_id={a.get('decision_id')}")
+        for idx, o in enumerate(client_obs):
+            for req_k in ("observation_id", "step", "protocol", "conn_group", "conn_seq", "observed_response_hash"):
+                if o.get(req_k) is None:
+                    errors.append(f"v2_strict missing mandatory client_obs field '{req_k}' at #{idx}")
+            if o.get("kind") != "auth_attempt":
+                for req_k in ("client_wire_b64", "raw_wire_hash", "canonical_response_text", "canonical_response_hash"):
+                    if o.get(req_k) is None:
+                        errors.append(f"v2_strict missing response preimage field '{req_k}' at client_obs #{idx}")
+
+        # Enforce gap-free per-connection sequence continuity (1..k)
+        ev_by_conn: Dict[str, List[int]] = {}
+        for e in events:
+            if e.get("connection_id") is not None and e.get("connection_seq") is not None:
+                ev_by_conn.setdefault(str(e["connection_id"]), []).append(int(e["connection_seq"]))
+        for cid, seqs in ev_by_conn.items():
+            if seqs != list(range(1, len(seqs) + 1)):
+                errors.append(f"v2_strict event connection_seq gap/disorder in {cid}: {seqs}")
+
+        obs_by_group: Dict[str, List[int]] = {}
+        for o in client_obs:
+            if o.get("conn_group") is not None and o.get("conn_seq") is not None:
+                obs_by_group.setdefault(f"{o.get('protocol')}:{o.get('conn_group')}", []).append(int(o["conn_seq"]))
+        for grp, seqs in obs_by_group.items():
+            if seqs != list(range(1, len(seqs) + 1)):
+                errors.append(f"v2_strict client_obs conn_seq gap/disorder in {grp}: {seqs}")
     for e in events:
         has_pre = False
         for pre_key in ("sanitized_payload", "raw_payload"):
@@ -160,7 +202,10 @@ def verify_trial_bundle(
             errors.append(f"Invalid or out-of-order client observation steps: {steps}")
 
     matched_obs_count = 0
-    ack_pool = Counter((a["protocol"].lower(), a["observed_response_hash"]) for a in acks)
+    if strict_v2:
+        ack_pool = Counter((a["protocol"].lower(), a.get("connection_seq"), a["observed_response_hash"]) for a in acks)
+    else:
+        ack_pool = Counter((a["protocol"].lower(), a["observed_response_hash"]) for a in acks)
     for idx, obs in enumerate(client_obs):
         if obs.get("client_wire_b64") is not None and obs.get("raw_wire_hash") is not None:
             raw_b = base64.b64decode(obs["client_wire_b64"].encode("ascii"))
@@ -181,7 +226,7 @@ def verify_trial_bundle(
             else:
                 matched_obs_count += 1
         elif obs_h and obs.get("protocol"):
-            key = (str(obs["protocol"]).lower(), obs_h)
+            key = (str(obs["protocol"]).lower(), obs.get("conn_seq"), obs_h) if strict_v2 else (str(obs["protocol"]).lower(), obs_h)
             if ack_pool[key] > 0:
                 ack_pool[key] -= 1
                 matched_obs_count += 1
@@ -280,6 +325,16 @@ def verify_trial_bundle(
             errors.append(f"Chain-ack connection_id mismatch for decision_id={did}")
         if a.get("connection_seq") is not None and crec.get("connection_seq") != a.get("connection_seq"):
             errors.append(f"Chain-ack connection_seq mismatch for decision_id={did}")
+        if strict_v2 and a.get("server_response_b64") is not None:
+            srv_bytes = base64.b64decode(a["server_response_b64"].encode("ascii"))
+            if a["protocol"].lower() == "ssh":
+                norm_srv = srv_bytes.decode("utf-8", errors="ignore").replace("\r\r\n", "\n").replace("\r\n", "\n").strip("\n")
+                norm_srv = (norm_srv + "\n") if norm_srv else ""
+                srv_digest = sha256_text(norm_srv)
+            else:
+                srv_digest = hashlib.sha256(srv_bytes).hexdigest()
+            if srv_digest != a["observed_response_hash"]:
+                errors.append(f"Server response preimage hash mismatch for decision_id={did}")
         expected_applied_hash = sha256_text(canonical_json({
             "decision_id": a["decision_id"],
             "applied_profile": a["applied_profile"],
@@ -316,7 +371,7 @@ def verify_trial_bundle(
     return {"valid": len(errors) == 0, "error_count": len(errors), "errors": errors}
 
 
-def verify_directory(evidence_dir: Path, manifest_path: Optional[Path] = None) -> Dict[str, Any]:
+def verify_directory(evidence_dir: Path, manifest_path: Optional[Path] = None, *, strict_v2: bool = False) -> Dict[str, Any]:
     """Verify an exported artifact directory against strict rules and optional workload manifest."""
     obs_file = evidence_dir / "12_SANITIZED_CLIENT_OBSERVATIONS.jsonl"
     if not obs_file.exists():
@@ -400,6 +455,7 @@ def verify_directory(evidence_dir: Path, manifest_path: Optional[Path] = None) -
             checkpoint=cp_by_trial.get(tid),
             client_obs=bundle["client_obs"],
             expected_event_count=expected_counts.get(tid),
+            strict_v2=strict_v2,
         )
         if res["valid"]:
             passed += 1
@@ -419,9 +475,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Strict standalone offline verifier for exported PRAETOR evidence")
     parser.add_argument("--dir", type=Path, required=True, help="Directory containing exported artifacts")
     parser.add_argument("--manifest", type=Path, default=None, help="Optional ground-truth workload manifest JSON")
+    parser.add_argument("--strict-v2", action="store_true", help="Enforce strict v2 schema mandatory fields and per-connection bindings")
     args = parser.parse_args()
 
-    res = verify_directory(args.dir, manifest_path=args.manifest)
+    res = verify_directory(args.dir, manifest_path=args.manifest, strict_v2=args.strict_v2)
     print(json.dumps(res, indent=2))
     return 0 if res["failed"] == 0 and res["trials_verified"] > 0 else 1
 

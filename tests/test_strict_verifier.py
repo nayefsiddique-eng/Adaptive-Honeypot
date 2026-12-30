@@ -277,6 +277,50 @@ def test_strict_verifier_rejects_five_remaining_weaknesses_on_real_pilot_copy():
     assert verify_trial_bundle(**b)["valid"] is False
 
 
+def test_strict_v2_schema_rejects_missing_fields_swaps_and_conn_gaps():
+    """Tests strict v2 mandatory fields, identical-hash conn_seq swaps, and server preimage checks on confirmatory_20."""
+    import base64
+    from pathlib import Path
+
+    conf_dir = Path(__file__).resolve().parents[1] / "research_artifacts" / "submission_final" / "confirmatory_20"
+    tid = "pilot_s7001_static"
+    events = [json.loads(l) for l in (conf_dir / "07_RAW_EVENT_RECORDS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    decisions = [json.loads(l) for l in (conf_dir / "08_POLICY_DECISIONS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    acks = [json.loads(l) for l in (conf_dir / "09_POLICY_ACKNOWLEDGEMENTS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    chain = [json.loads(l) for l in (conf_dir / "10_EVIDENCE_CHAIN_RECORDS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    obs = [json.loads(l) for l in (conf_dir / "12_SANITIZED_CLIENT_OBSERVATIONS.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trial_id"] == tid]
+    cps = json.loads((conf_dir / "11_INTEGRITY_CHECKPOINTS.json").read_text(encoding="utf-8"))
+    cp = next(c for c in cps if c["trial_id"] == tid)
+
+    base = {"events": events, "decisions": decisions, "acks": acks, "chain": chain, "checkpoint": cp, "client_obs": obs}
+    assert verify_trial_bundle(**base, strict_v2=True)["valid"] is True
+
+    # v2-NC1: Missing mandatory selected_policy_preimage
+    b = copy.deepcopy(base)
+    del b["decisions"][0]["selected_policy_preimage"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # v2-NC2: Missing server_response_b64 preimage on current_interaction ack
+    b = copy.deepcopy(base)
+    del b["acks"][0]["server_response_b64"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # v2-NC3: Tampered server_response_b64 preimage
+    b = copy.deepcopy(base)
+    b["acks"][0]["server_response_b64"] = base64.b64encode(b"tampered-server-response").decode("ascii")
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # v2-NC4: Intra-connection conn_seq gap/disorder in client_obs
+    b = copy.deepcopy(base)
+    b["client_obs"][9]["conn_seq"], b["client_obs"][10]["conn_seq"] = b["client_obs"][10]["conn_seq"], b["client_obs"][9]["conn_seq"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+    # v2-NC5: Identical-hash swap across different conn_seq values
+    b = copy.deepcopy(base)
+    b["client_obs"][5]["observed_response_hash"] = b["client_obs"][6]["observed_response_hash"]
+    assert verify_trial_bundle(**b, strict_v2=True)["valid"] is False
+
+
 def test_strict_verifier_rejects_empty_directory(tmp_path):
     res = verify_directory(tmp_path)
     assert res["failed"] >= 1

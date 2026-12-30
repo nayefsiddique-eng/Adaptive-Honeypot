@@ -1,0 +1,3 @@
+# Synthetic benign credentials ONLY for isolated loopback comparison
+admin:x:admin
+root:x:root

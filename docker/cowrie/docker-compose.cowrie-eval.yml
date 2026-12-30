@@ -1,0 +1,14 @@
+# Pinned Upstream Cowrie Evaluation Service (Loopback-Only Isolation)
+services:
+  cowrie:
+    image: cowrie/cowrie:2.6.1
+    container_name: praetor-cowrie-eval
+    ports:
+      - "127.0.0.1:2223:2222"
+      - "127.0.0.1:2324:2323"
+    environment:
+      - COWRIE_TELNET_ENABLED=yes
+    volumes:
+      - ./userdb.txt:/cowrie/cowrie-git/etc/userdb.txt:ro
+      - ./cowrie_logs:/cowrie/cowrie-git/var/log/cowrie
+    restart: "no"

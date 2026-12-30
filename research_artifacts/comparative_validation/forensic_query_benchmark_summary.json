@@ -1,0 +1,9 @@
+{
+  "n_trials": 20,
+  "flat_logs_mean_universal_f1": 0.3551,
+  "correlated_praetor_mean_universal_f1": 1.0,
+  "mean_f1_gain": 0.6449,
+  "wilcoxon_stat": 0.0,
+  "p_value": 7.74e-06,
+  "cowrie_native_logs": "PENDING_LINUX_DOCKER"
+}
