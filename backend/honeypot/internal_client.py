@@ -7,6 +7,7 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import threading
 import time
 import uuid
@@ -42,6 +43,29 @@ DEFAULT_LOCAL_FALLBACK_POLICY: Dict[str, Any] = {
 def sha256_response(data: str | bytes) -> str:
     raw = data.encode("utf-8", errors="ignore") if isinstance(data, str) else data
     return hashlib.sha256(raw).hexdigest()
+
+
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+_PROMPT_RE = re.compile(r"^root@[^:\s]+:[^\s#]*#\s*$")
+
+
+def canonicalize_terminal_response(text: str, *, command: Optional[str] = None) -> str:
+    """Normalize PTY echo, CRLF/ONLCR, ANSI escapes, and shell prompts."""
+    cleaned = _ANSI_RE.sub("", text or "")
+    cleaned = cleaned.replace("\r\r\n", "\n").replace("\r\n", "\n").replace("\r", "\n")
+    lines = cleaned.split("\n")
+    if command is not None and lines and lines[0].strip() == command.strip():
+        lines = lines[1:]
+    filtered = [ln for ln in lines if not _PROMPT_RE.match(ln.strip())]
+    while filtered and not filtered[0].strip():
+        filtered.pop(0)
+    while filtered and not filtered[-1].strip():
+        filtered.pop()
+    return ("\n".join(filtered) + "\n") if filtered else ""
+
+
+def sha256_canonical_response(text: str, *, command: Optional[str] = None) -> str:
+    return sha256_response(canonicalize_terminal_response(text, command=command))
 
 
 def is_internal_url(url: str) -> bool:
@@ -125,6 +149,9 @@ def buffer_outage_event(
     event_payload: dict,
     fallback_reason: str,
     service_logger: logging.Logger,
+    *,
+    observed_response_hash: Optional[str] = None,
+    canonical_response_hash: Optional[str] = None,
 ) -> bool:
     """Persist a sanitized failed/fallback event to a bounded local JSONL buffer."""
     global _BUFFER_OVERFLOW_COUNT
@@ -138,6 +165,8 @@ def buffer_outage_event(
     meta["event_uuid"] = event_uuid
     meta["original_timestamp_utc"] = orig_ts
     payload_str = str(event_payload.get("payload", ""))
+    orig_obs_hash = observed_response_hash or meta.get("original_observed_response_hash")
+    orig_canon_hash = canonical_response_hash or meta.get("original_canonical_response_hash")
     entry = {
         "event_uuid": event_uuid,
         "original_timestamp_utc": orig_ts,
@@ -149,6 +178,9 @@ def buffer_outage_event(
         "metadata": meta,
         "fallback_reason": fallback_reason,
         "fallback_policy": dict(DEFAULT_LOCAL_FALLBACK_POLICY),
+        "original_observed_response_hash": orig_obs_hash,
+        "original_canonical_response_hash": orig_canon_hash,
+        "recovery_evidence_source": "original_listener_response" if orig_obs_hash else "synthetic_outage_marker",
     }
     with _BUFFER_LOCK:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -211,6 +243,8 @@ async def reconcile_buffered_events(
             pol = parse_and_validate_policy(data)
             if not pol["fallback_used"] and pol.get("decision_id"):
                 recovered += 1
+                orig_obs = item.get("original_observed_response_hash")
+                ack_obs_hash = orig_obs if orig_obs else sha256_response(f"reconciled-buffer|{ev_uuid}")
                 ack_ok = await send_policy_ack(
                     client,
                     ingest_url,
@@ -229,7 +263,7 @@ async def reconcile_buffered_events(
                         "fallback_used": True,
                         "fallback_reason": item.get("fallback_reason"),
                         "raw_payload_hash": pol["raw_payload_hash"],
-                        "observed_response_hash": sha256_response(f"reconciled-buffer|{ev_uuid}"),
+                        "observed_response_hash": ack_obs_hash,
                         "timing_scope": "buffered_reconciliation",
                         "ack_latency_ms": 0.0,
                     },

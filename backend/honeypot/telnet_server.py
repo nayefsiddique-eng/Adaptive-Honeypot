@@ -187,7 +187,7 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
 
             client = await get_http_client()
-            asyncio.create_task(send_policy_ack(
+            await send_policy_ack(
                 client,
                 BACKEND_INGEST_URL,
                 {
@@ -211,7 +211,7 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
                 },
                 logger,
                 "TELNET",
-            ))
+            )
 
             if output is None:
                 writer.write(b"logout\r\n")

@@ -348,7 +348,7 @@ async def handle_session(process):
 
             # Report the raw command and await policy for the CURRENT interaction
             import time as _time
-            from backend.honeypot.internal_client import send_policy_ack, sha256_response
+            from backend.honeypot.internal_client import send_policy_ack, sha256_canonical_response, sha256_response
 
             conn_seq += 1
             t_ack_start = _time.perf_counter()
@@ -366,11 +366,11 @@ async def handle_session(process):
 
             output = dispatch_command(fs, line)
             resp_text = "logout\r\n" if output is None else ((output + "\r\n") if output else "")
-            observed_hash = sha256_response(resp_text)
+            observed_hash = sha256_canonical_response(resp_text)
             ack_latency_ms = round((_time.perf_counter() - t_ack_start) * 1000.0, 3)
 
             client = await get_http_client()
-            asyncio.create_task(send_policy_ack(
+            await send_policy_ack(
                 client,
                 BACKEND_INGEST_URL,
                 {
@@ -394,7 +394,7 @@ async def handle_session(process):
                 },
                 logger,
                 "SSH",
-            ))
+            )
 
             if output is None:
                 process.stdout.write("logout\r\n")

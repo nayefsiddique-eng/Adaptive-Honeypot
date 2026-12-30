@@ -139,6 +139,95 @@ def test_strict_verifier_rejects_all_audit_failure_cases():
     assert verify_trial_bundle(**base, expected_event_count=2)["valid"] is False
 
 
+def test_strict_verifier_rejects_six_additional_audit_controls(tmp_path):
+    """Covers all 6 additional negative controls identified in the independent closure audit."""
+    base = _valid_bundle()
+    # Upgrade base to include raw_payload preimage and connection_id/connection_seq binding
+    base["events"][0]["raw_payload"] = "GET /"
+    base["events"][0]["connection_id"] = "http-conn-1"
+    base["events"][0]["connection_seq"] = 1
+    base["decisions"][0]["connection_id"] = "http-conn-1"
+    base["decisions"][0]["connection_seq"] = 1
+    base["acks"][0]["connection_id"] = "http-conn-1"
+    base["acks"][0]["connection_seq"] = 1
+
+    c1_canon = canonical_json({
+        "sequence_index": 1, "record_type": "decision", "event_id": 1, "session_id": "s-1",
+        "decision_id": "d-1", "protocol": "http", "raw_payload_hash": base["events"][0]["raw_payload_hash"],
+        "applied_policy_hash": base["decisions"][0]["applied_policy_hash"], "observed_response_hash": "",
+        "fallback_used": False, "timing_scope": "decision_issued",
+        "connection_id": "http-conn-1", "connection_seq": 1,
+    })
+    c1_hash = sha256_text(f"GENESIS|{c1_canon}")
+    c2_canon = canonical_json({
+        "sequence_index": 2, "record_type": "acknowledgement", "event_id": 1, "session_id": "s-1",
+        "decision_id": "d-1", "protocol": "http", "raw_payload_hash": base["events"][0]["raw_payload_hash"],
+        "applied_policy_hash": base["chain"][1]["applied_policy_hash"],
+        "observed_response_hash": base["acks"][0]["observed_response_hash"],
+        "fallback_used": False, "timing_scope": "current_interaction",
+        "connection_id": "http-conn-1", "connection_seq": 1,
+    })
+    c2_hash = sha256_text(f"{c1_hash}|{c2_canon}")
+    base["chain"][0].update({"canonical_payload": c1_canon, "record_hash": c1_hash, "connection_id": "http-conn-1", "connection_seq": 1})
+    base["chain"][1].update({"canonical_payload": c2_canon, "prev_hash": c1_hash, "record_hash": c2_hash, "connection_id": "http-conn-1", "connection_seq": 1})
+    base["checkpoint"] = {
+        "start_seq": 1, "end_seq": 2, "record_count": 2,
+        "head_hash": c1_hash, "tail_hash": c2_hash,
+        "checkpoint_hash": sha256_text(canonical_json({
+            "start_seq": 1, "end_seq": 2, "record_count": 2, "head_hash": c1_hash, "tail_hash": c2_hash,
+        })),
+    }
+    assert verify_trial_bundle(**base)["valid"] is True
+
+    # NC-10: Removing all but one client observation when 2 events exist
+    b = copy.deepcopy(base)
+    b["events"].append(dict(b["events"][0], event_id=2))
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-11: Modifying original raw_payload preimage
+    b = copy.deepcopy(base)
+    b["events"][0]["raw_payload"] = "GET /tampered"
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-12: Modifying an event's connection_seq
+    b = copy.deepcopy(base)
+    b["events"][0]["connection_seq"] = 99
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-13: Modifying connection_id consistently across related rows without updating chain hash
+    b = copy.deepcopy(base)
+    for bucket in ("events", "decisions", "acks", "chain"):
+        for row in b[bucket]:
+            row["connection_id"] = "http-conn-tampered"
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-14: Modifying independently recorded client response hash (blind observation)
+    b = copy.deepcopy(base)
+    b["client_obs"] = [{"protocol": "http", "observed_response_hash": "f" * 64}]
+    assert verify_trial_bundle(**b)["valid"] is False
+
+    # NC-15: Removing an entire trial while retaining original dict-keyed manifest
+    manifest_path = tmp_path / "06_GROUND_TRUTH_WORKLOAD_MANIFEST.json"
+    manifest_path.write_text(json.dumps({
+        "trial_1": {"trial_id": "trial_1", "expected_event_count": 1},
+        "trial_2_missing": {"trial_id": "trial_2_missing", "expected_event_count": 1},
+    }), encoding="utf-8")
+    for fname, rows in [
+        ("07_RAW_EVENT_RECORDS.jsonl", [dict(r, trial_id="trial_1") for r in base["events"]]),
+        ("08_POLICY_DECISIONS.jsonl", [dict(r, trial_id="trial_1") for r in base["decisions"]]),
+        ("09_POLICY_ACKNOWLEDGEMENTS.jsonl", [dict(r, trial_id="trial_1") for r in base["acks"]]),
+        ("10_EVIDENCE_CHAIN_RECORDS.jsonl", [dict(r, trial_id="trial_1") for r in base["chain"]]),
+        ("12_SANITIZED_CLIENT_OBSERVATIONS.jsonl", [dict(r, trial_id="trial_1") for r in base["client_obs"]]),
+    ]:
+        (tmp_path / fname).write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    (tmp_path / "11_INTEGRITY_CHECKPOINTS.json").write_text(
+        json.dumps([dict(base["checkpoint"], trial_id="trial_1")]), encoding="utf-8"
+    )
+    dir_res = verify_directory(tmp_path, manifest_path=manifest_path)
+    assert dir_res["failed"] == 1
+    assert dir_res["trials_verified"] == 2
+
+
 def test_strict_verifier_rejects_empty_directory(tmp_path):
     res = verify_directory(tmp_path)
     assert res["failed"] >= 1

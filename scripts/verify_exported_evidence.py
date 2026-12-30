@@ -70,10 +70,11 @@ def verify_trial_bundle(
     event_map = {e["event_id"]: e for e in events}
 
     for e in events:
-        if "sanitized_payload" in e and e["sanitized_payload"] is not None:
-            recomputed_raw = sha256_text(str(e["sanitized_payload"]))
-            if recomputed_raw != e["raw_payload_hash"]:
-                errors.append(f"Raw payload preimage hash mismatch for event_id={e['event_id']}")
+        for pre_key in ("sanitized_payload", "raw_payload"):
+            if pre_key in e and e[pre_key] is not None:
+                recomputed_raw = sha256_text(str(e[pre_key]))
+                if recomputed_raw != e["raw_payload_hash"]:
+                    errors.append(f"{pre_key} preimage hash mismatch for event_id={e['event_id']}")
 
     # 2. Decision uniqueness & bidirectional event <-> decision join
     dec_ids = [d["decision_id"] for d in decisions]
@@ -93,6 +94,10 @@ def verify_trial_bundle(
             errors.append(f"Event-decision protocol mismatch for event_id={eid}")
         if d["raw_payload_hash"] != ev["raw_payload_hash"]:
             errors.append(f"Event-decision raw_payload_hash mismatch for event_id={eid}")
+        if ev.get("connection_id") is not None and d.get("connection_id") != ev.get("connection_id"):
+            errors.append(f"Event-decision connection_id mismatch for event_id={eid}")
+        if ev.get("connection_seq") is not None and d.get("connection_seq") != ev.get("connection_seq"):
+            errors.append(f"Event-decision connection_seq mismatch for event_id={eid}")
 
     for did, d in dec_map.items():
         if d["event_id"] not in event_map:
@@ -120,11 +125,17 @@ def verify_trial_bundle(
             errors.append(f"Event mismatch on ack decision_id={did}: {a['event_id']} != {d['event_id']}")
         if a["protocol"].lower() != d["protocol"].lower():
             errors.append(f"Protocol mismatch on ack decision_id={did}")
+        if d.get("connection_id") is not None and a.get("connection_id") != d.get("connection_id"):
+            errors.append(f"Ack-decision connection_id mismatch for decision_id={did}")
+        if d.get("connection_seq") is not None and a.get("connection_seq") != d.get("connection_seq"):
+            errors.append(f"Ack-decision connection_seq mismatch for decision_id={did}")
 
-    # 4. Independent client observation verification
+    # 4. Independent client observation verification (strict: all observations must match)
+    if len(client_obs) != len(events):
+        errors.append(f"Client observation count mismatch: expected {len(events)}, got {len(client_obs)}")
     matched_obs_count = 0
     ack_proto_hashes = {(a["protocol"].lower(), a["observed_response_hash"]) for a in acks}
-    for obs in client_obs:
+    for idx, obs in enumerate(client_obs):
         did = obs.get("decision_id")
         obs_h = obs.get("observed_hash") or obs.get("observed_response_hash")
         if did:
@@ -138,6 +149,10 @@ def verify_trial_bundle(
         elif obs_h and obs.get("protocol"):
             if (str(obs["protocol"]).lower(), obs_h) in ack_proto_hashes:
                 matched_obs_count += 1
+            else:
+                errors.append(f"Unmatched or modified client observation #{idx} for protocol={obs.get('protocol')}")
+        else:
+            errors.append(f"Malformed client observation #{idx} missing hash/protocol")
     if matched_obs_count == 0:
         errors.append("No independent client observations correlated with acknowledgements")
 
@@ -159,7 +174,7 @@ def verify_trial_bundle(
         if rec["prev_hash"] != expected_prev:
             errors.append(f"Broken prev_hash at seq={seq}")
 
-        canon = canonical_json({
+        canon_dict: Dict[str, Any] = {
             "sequence_index": int(rec["sequence_index"]),
             "record_type": str(rec["record_type"]),
             "event_id": int(rec["event_id"]) if rec["event_id"] is not None else None,
@@ -171,7 +186,21 @@ def verify_trial_bundle(
             "observed_response_hash": str(rec["observed_response_hash"]),
             "fallback_used": bool(rec["fallback_used"]),
             "timing_scope": str(rec["timing_scope"]),
-        })
+        }
+        try:
+            existing_canon = json.loads(rec["canonical_payload"])
+        except Exception:
+            existing_canon = {}
+        has_conn_binding = "connection_id" in existing_canon or "connection_seq" in existing_canon
+        if has_conn_binding:
+            canon_dict["connection_id"] = str(rec["connection_id"]) if rec.get("connection_id") is not None else None
+            canon_dict["connection_seq"] = int(rec["connection_seq"]) if rec.get("connection_seq") is not None else None
+        elif rec.get("connection_id") is not None or rec.get("connection_seq") is not None:
+            # New v2 records with connection metadata must bind it in canonical_payload
+            if rec.get("schema_version") == 2:
+                errors.append(f"Missing connection binding in canonical_payload at seq={seq}")
+
+        canon = canonical_json(canon_dict)
         if rec["canonical_payload"] != canon:
             errors.append(f"Modified record fields vs canonical_payload at seq={seq}")
         recomputed = sha256_text(f"{rec['prev_hash']}|{rec['canonical_payload']}")
@@ -291,11 +320,22 @@ def verify_directory(evidence_dir: Path, manifest_path: Optional[Path] = None) -
 
     cp_by_trial = {c["trial_id"]: c for c in checkpoints}
     expected_counts: Dict[str, int] = {}
-    if manifest_path is not None and manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        for t in manifest.get("trials", []):
-            expected_counts[t["trial_id"]] = int(t["expected_event_count"])
-            by_trial.setdefault(t["trial_id"], {"events": [], "decisions": [], "acks": [], "chain": [], "client_obs": []})
+    effective_manifest = manifest_path
+    if effective_manifest is None:
+        auto_manifest = evidence_dir / "06_GROUND_TRUTH_WORKLOAD_MANIFEST.json"
+        if auto_manifest.exists():
+            effective_manifest = auto_manifest
+    if effective_manifest is not None and effective_manifest.exists():
+        manifest = json.loads(effective_manifest.read_text(encoding="utf-8"))
+        if isinstance(manifest, dict) and "trials" in manifest and isinstance(manifest["trials"], list):
+            for t in manifest["trials"]:
+                expected_counts[t["trial_id"]] = int(t["expected_event_count"])
+                by_trial.setdefault(t["trial_id"], {"events": [], "decisions": [], "acks": [], "chain": [], "client_obs": []})
+        elif isinstance(manifest, dict):
+            for tid, t in manifest.items():
+                if isinstance(t, dict) and "expected_event_count" in t:
+                    expected_counts[tid] = int(t["expected_event_count"])
+                    by_trial.setdefault(tid, {"events": [], "decisions": [], "acks": [], "chain": [], "client_obs": []})
 
     if not by_trial:
         return {"trials_verified": 0, "passed": 0, "failed": 1, "errors": ["Empty evidence bundle: 0 trials found"]}

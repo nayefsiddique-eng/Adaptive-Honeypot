@@ -33,6 +33,7 @@ from backend.honeypot.internal_client import (
     report_event_and_get_policy,
     reset_buffer_stats,
     send_policy_ack,
+    sha256_response,
 )
 
 
@@ -93,9 +94,10 @@ def _query_db_counts(db_path: Path) -> Dict[str, int]:
         conn.close()
 
 
-async def _run_all(out_csv: Path) -> List[Dict[str, Any]]:
+async def _run_all(out_csv: Path, raw_obs_jsonl: Path | None = None) -> List[Dict[str, Any]]:
     logger = logging.getLogger("fault_injection_closure")
     results: List[Dict[str, Any]] = []
+    raw_observations: List[Dict[str, Any]] = []
 
     with tempfile.TemporaryDirectory(prefix="praetor_fi_", ignore_cleanup_errors=True) as tmp:
         tmp_dir = Path(tmp)
@@ -128,9 +130,10 @@ async def _run_all(out_csv: Path) -> List[Dict[str, Any]]:
                 ingest_url = f"http://127.0.0.1:{dead_port}/api/logs/ingest"
                 async with create_ingest_client(ingest_url, timeout=0.5) as client:
                     for s in range(planned):
+                        orig_hash = sha256_response(f"200|Apache/2.4.52|fallback-probe-{s}")
                         pol = await report_event_and_get_policy(
                             client, ingest_url,
-                            {"ip_address": "127.0.0.1", "port": 8080, "protocol": "http", "payload": f"GET /probe/{s}", "metadata": {"connection_id": f"fi-{idx}-{s}", "connection_seq": 1}},
+                            {"ip_address": "127.0.0.1", "port": 8080, "protocol": "http", "payload": f"GET /probe/{s}", "metadata": {"connection_id": f"fi-{idx}-{s}", "connection_seq": 1, "original_observed_response_hash": orig_hash}},
                             logger, "FI",
                         )
                         if pol["fallback_used"]:
@@ -204,6 +207,12 @@ async def _run_all(out_csv: Path) -> List[Dict[str, Any]]:
                     chain_valid = verify_resp.status_code == 200 and verify_resp.json().get("valid", False)
                 rec_ms = round((time.perf_counter() - t_rec_start) * 1000.0, 2)
                 counts = _query_db_counts(db_path)
+                raw_observations.append({
+                    "condition": cond_name, "mode": mode, "planned": planned,
+                    "retained": retained, "recovered_events": counts["events"],
+                    "correlated_acks": counts["acks"], "chain_valid": chain_valid,
+                    "recovery_evidence_source": "original_listener_response" if mode == "unavailable" else "synthetic_outage_marker",
+                })
             finally:
                 proc.terminate()
                 proc.wait(timeout=10)
@@ -336,6 +345,12 @@ async def _run_all(out_csv: Path) -> List[Dict[str, Any]]:
                     )
                     chain_valid = verify_resp.status_code == 200 and verify_resp.json().get("valid", False)
                 counts = _query_db_counts(db_path)
+                raw_observations.append({
+                    "condition": cond_name, "planned": planned,
+                    "recovered_events": counts["events"],
+                    "correlated_acks": counts["acks"], "chain_valid": chain_valid,
+                    "recovery_evidence_source": "live_listener_response",
+                })
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -361,12 +376,16 @@ async def _run_all(out_csv: Path) -> List[Dict[str, Any]]:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(results)
+    if raw_obs_jsonl is not None:
+        raw_obs_jsonl.write_text("\n".join(json.dumps(r) for r in raw_observations) + "\n", encoding="utf-8")
     return results
 
 
 def main() -> int:
-    out = ROOT / "research_artifacts" / "submission_closure" / "15_FAULT_INJECTION_RESULTS.csv"
-    rows = asyncio.run(_run_all(out))
+    out_dir = ROOT / "research_artifacts" / "final_integrity_closure"
+    out = out_dir / "fault_injection_results.csv"
+    raw_obs = out_dir / "raw_fault_observations.jsonl"
+    rows = asyncio.run(_run_all(out, raw_obs))
     print(json.dumps(rows, indent=2))
     return 0
 

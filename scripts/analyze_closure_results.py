@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -242,4 +243,10 @@ def run_analysis() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dir", type=Path, default=None)
+    args = parser.parse_args()
+    if args.dir is not None:
+        OUT_DIR = args.dir
+        FIG_DIR = OUT_DIR / "figures"
     run_analysis()

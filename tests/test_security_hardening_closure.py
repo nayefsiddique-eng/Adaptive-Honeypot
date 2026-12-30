@@ -128,6 +128,34 @@ def test_bounded_outage_buffer_and_reconciliation():
     assert res["remaining"] == 0
 
 
+def test_canonical_terminal_response_and_original_hash_buffer():
+    from backend.honeypot.internal_client import canonicalize_terminal_response, sha256_canonical_response, sha256_response
+
+    wire = "whoami\r\nroot\r\r\nroot@prod-web-03:/root# "
+    assert canonicalize_terminal_response(wire, command="whoami") == "root\n"
+    assert sha256_canonical_response(wire, command="whoami") == sha256_response("root\n")
+
+    logger = logging.getLogger("test_orig_hash")
+    orig_h = sha256_response("200|Apache|fallback-body")
+    ev = {
+        "ip_address": "127.0.0.1", "port": 8080, "protocol": "http", "payload": "GET /",
+        "metadata": {"connection_id": "http-orig", "connection_seq": 1, "original_observed_response_hash": orig_h},
+    }
+    assert buffer_outage_event(ev, "transport_error", logger) is True
+
+    async def _run_reconcile():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as async_client:
+            return await reconcile_buffered_events(async_client, "http://testserver/api/logs/ingest", logger)
+
+    res = asyncio.run(_run_reconcile())
+    assert res["recovered"] == 1
+    with SessionLocal() as db:
+        ack = db.query(PolicyAcknowledgement).filter_by(connection_id="http-orig").order_by(PolicyAcknowledgement.id.desc()).first()
+        assert ack is not None
+        assert ack.observed_response_hash == orig_h
+
+
 def test_runtime_ablation_switches(monkeypatch):
     client = TestClient(app)
     monkeypatch.setenv("DISABLE_ML_MODELS", "1")

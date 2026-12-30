@@ -385,6 +385,12 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
         "decision_id": decision_id,
         "policy_epoch": policy_epoch,
         "raw_payload_hash": raw_payload_hash,
+        "applied_policy_hash": applied_policy_hash,
+        "selected_policy_preimage": {
+            "decision_id": decision_id,
+            "recommended_strategy": action_str,
+            "deception": deception,
+        },
         "session_id": session_id,
         "attack_type": attack_type,
         "confidence": confidence,

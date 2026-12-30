@@ -1,0 +1,11 @@
+condition,planned_events,fallback_activated_count,locally_retained_events,successfully_recovered_events,missing_events,duplicate_events,correlated_acks,chain_valid,recovery_time_ms,total_duration_ms
+management_api_unavailable,4,4,4,4,0,0,4,True,805.01,10411.61
+policy_retrieval_timeout,4,4,4,4,0,0,4,True,805.58,9176.29
+malformed_policy_response,4,4,4,4,0,0,4,True,810.14,5750.93
+missing_policy_response,4,4,4,4,0,0,4,True,808.93,5492.29
+expired_policy,4,4,4,4,0,0,4,True,791.62,5773.99
+stale_policy_epoch,4,4,4,4,0,0,4,True,793.2,5651.64
+interrupted_client_connection,4,0,0,4,0,0,2,True,0.0,6212.41
+duplicate_acknowledgement_delivery,4,0,0,4,0,0,4,True,0.0,6205.29
+concurrent_benign_sessions,4,0,0,4,0,0,4,True,0.0,5518.19
+service_restart_and_recovery,4,0,0,4,0,0,4,True,4066.06,9102.1

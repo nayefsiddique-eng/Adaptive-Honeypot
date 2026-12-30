@@ -251,7 +251,7 @@ async def handle_request(request: web.Request) -> web.Response:
     observed_hash = sha256_response(f"{status_code}|{applied_banner}|{body_out}")
     ack_latency_ms = round((time.perf_counter() - t_ack_start) * 1000.0, 3)
     client = await get_http_client()
-    asyncio.create_task(send_policy_ack(
+    await send_policy_ack(
         client,
         BACKEND_INGEST_URL,
         {
@@ -275,7 +275,7 @@ async def handle_request(request: web.Request) -> web.Response:
         },
         logger,
         "HTTP",
-    ))
+    )
     return web.Response(text=body_out, content_type=content_type, status=status_code, headers=headers)
 
 

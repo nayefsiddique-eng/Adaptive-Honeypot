@@ -33,9 +33,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.honeypot.internal_client import auth_outcome_hash, sha256_response
+from backend.honeypot.internal_client import (
+    auth_outcome_hash,
+    canonicalize_terminal_response,
+    sha256_canonical_response,
+    sha256_response,
+)
 
-OUT_DIR = ROOT / "research_artifacts" / "submission_closure"
+OUT_DIR = ROOT / "research_artifacts" / "final_integrity_closure"
 POLICIES = ["static", "random", "rule_based", "adaptive_cmarl"]
 
 ABLATION_CONFIGS = [
@@ -186,15 +191,15 @@ async def _run_ssh_workload(ssh_port: int) -> List[Dict[str, Any]]:
                 except asyncio.TimeoutError:
                     if "\nroot@" in buf.replace("\r\n", "\n") and buf.rstrip().endswith("#"):
                         break
-            # Extract output lines before trailing prompt
-            lines = buf.replace("\r\n", "\n").split("\n")
-            out_lines = [ln for ln in lines if ln.strip() and not (ln.strip().startswith("root@") and ln.rstrip().endswith("#"))]
-            resp_text = ("\n".join(out_lines) + "\n") if out_lines else ""
+            # Preserve both raw wire hash and canonicalized response hash
+            canon_text = canonicalize_terminal_response(buf, command=cmd)
             obs.append({
                 "step": step, "protocol": "ssh", "conn_group": "ssh-2", "conn_seq": seq,
                 "kind": "command", "command": cmd,
-                "observed_response_hash": sha256_response(resp_text),
-                "output_preview": resp_text[:160],
+                "raw_wire_hash": sha256_response(buf),
+                "canonical_response_hash": sha256_canonical_response(buf, command=cmd),
+                "observed_response_hash": sha256_response(canon_text),
+                "output_preview": canon_text[:160],
                 "latency_ms": round((time.perf_counter() - tc) * 1000.0, 3),
             })
         await asyncio.sleep(0.2)
@@ -676,9 +681,11 @@ async def run_suite(seeds: List[int], mode: str) -> None:
             all_agree.append(res["agree"])
             all_samples.extend(res["raw_samples"])
 
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     if mode == "pilot":
         (OUT_DIR / "pilot_summary.json").write_text(json.dumps(all_summaries, indent=2), encoding="utf-8")
-        return
+        if OUT_DIR.name != "ssh_canonical_pilot":
+            return
 
     (OUT_DIR / "06_GROUND_TRUTH_WORKLOAD_MANIFEST.json").write_text(json.dumps(manifests, indent=2), encoding="utf-8")
     _write_jsonl(OUT_DIR / "07_RAW_EVENT_RECORDS.jsonl", all_events)
@@ -698,7 +705,11 @@ def main() -> int:
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--ablation", action="store_true")
+    parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
+    global OUT_DIR
+    if args.out_dir is not None:
+        OUT_DIR = args.out_dir
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if args.pilot:

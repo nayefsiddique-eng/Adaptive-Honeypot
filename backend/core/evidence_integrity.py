@@ -46,8 +46,10 @@ def _build_canonical_dict(
     observed_response_hash: str,
     fallback_used: bool,
     timing_scope: str,
+    connection_id: Optional[str] = None,
+    connection_seq: Optional[int] = None,
 ) -> Dict[str, Any]:
-    return {
+    payload: Dict[str, Any] = {
         "sequence_index": int(sequence_index),
         "record_type": str(record_type),
         "event_id": int(event_id) if event_id is not None else None,
@@ -60,6 +62,10 @@ def _build_canonical_dict(
         "fallback_used": bool(fallback_used),
         "timing_scope": str(timing_scope),
     }
+    if connection_id is not None or connection_seq is not None:
+        payload["connection_id"] = str(connection_id) if connection_id is not None else None
+        payload["connection_seq"] = int(connection_seq) if connection_seq is not None else None
+    return payload
 
 
 def append_evidence_record(
@@ -104,6 +110,8 @@ def append_evidence_record(
             observed_response_hash=observed_response_hash,
             fallback_used=fallback_used,
             timing_scope=timing_scope,
+            connection_id=connection_id,
+            connection_seq=connection_seq,
         )
         canonical_str = canonical_json(canonical_dict)
         record_hash = sha256_text(f"{prev_hash}|{canonical_str}")
@@ -192,6 +200,11 @@ def verify_evidence_chain(db: Session) -> Dict[str, Any]:
                 f"Chain link broken at seq={rec.sequence_index}: expected prev_hash={expected_prev}, got {rec.prev_hash}"
             )
 
+        try:
+            canon_obj = json.loads(rec.canonical_payload)
+        except Exception:
+            canon_obj = {}
+        has_conn_binding = "connection_id" in canon_obj or "connection_seq" in canon_obj
         reconstructed = canonical_json(
             _build_canonical_dict(
                 sequence_index=rec.sequence_index,
@@ -205,6 +218,8 @@ def verify_evidence_chain(db: Session) -> Dict[str, Any]:
                 observed_response_hash=rec.observed_response_hash,
                 fallback_used=rec.fallback_used,
                 timing_scope=rec.timing_scope,
+                connection_id=rec.connection_id if has_conn_binding else None,
+                connection_seq=rec.connection_seq if has_conn_binding else None,
             )
         )
         if rec.canonical_payload != reconstructed:

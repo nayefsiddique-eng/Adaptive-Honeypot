@@ -1,0 +1,10 @@
+{"condition": "management_api_unavailable", "mode": "unavailable", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "original_listener_response"}
+{"condition": "policy_retrieval_timeout", "mode": "timeout", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "synthetic_outage_marker"}
+{"condition": "malformed_policy_response", "mode": "malformed", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "synthetic_outage_marker"}
+{"condition": "missing_policy_response", "mode": "missing", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "synthetic_outage_marker"}
+{"condition": "expired_policy", "mode": "expired", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "synthetic_outage_marker"}
+{"condition": "stale_policy_epoch", "mode": "stale", "planned": 4, "retained": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "synthetic_outage_marker"}
+{"condition": "interrupted_client_connection", "planned": 4, "recovered_events": 4, "correlated_acks": 2, "chain_valid": true, "recovery_evidence_source": "live_listener_response"}
+{"condition": "duplicate_acknowledgement_delivery", "planned": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "live_listener_response"}
+{"condition": "concurrent_benign_sessions", "planned": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "live_listener_response"}
+{"condition": "service_restart_and_recovery", "planned": 4, "recovered_events": 4, "correlated_acks": 4, "chain_valid": true, "recovery_evidence_source": "live_listener_response"}
