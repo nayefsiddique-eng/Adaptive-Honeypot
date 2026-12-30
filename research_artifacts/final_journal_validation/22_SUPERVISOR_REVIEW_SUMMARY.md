@@ -1,0 +1,5 @@
+# 22 — Supervisor Review Summary (SRM-AP)
+
+1. **Completed Validation:** Integrated Phase 4 auth-outcome correlation, built an offline standalone forensic verifier (`scripts/verify_exported_evidence.py`), executed 10 real localhost fault-injection tests (`10/10` zero unexpected failures), executed 30 matched seed blocks (`120` isolated trials) exporting full underlying DB evidence (`04..10`), ran genuine component-level ablations (`14_ABLATION_STUDY_REPORT.md`), and verified all 8 bibliography DOIs (`16_REFERENCE_VERIFICATION_REPORT.md`).
+2. **Key Scientific Findings:** PRAETOR achieves `100%` forensic reconstruction and SHA-256 chain verification under controlled loopback workloads, but `adaptive_cmarl` (`5.03 ± 0.49`) does **not** outperform `rule_based` (`5.27 ± 0.56`) in digital-twin replay, and reduces steady-state throughput when artificial delays are applied.
+3. **Recommended Next Steps:** Run live Cowrie 3.1.14 on Linux/Docker if required by target venue, evaluate ML on real-world captures, and confirm author declarations in `17_ORIGINALITY_REVIEW.md`.

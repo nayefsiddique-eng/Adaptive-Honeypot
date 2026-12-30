@@ -1,0 +1,7 @@
+configuration,seeds,episodes_per_seed,prediction_source,evidence_chain_verified_seeds,mean_distinct_telemetry,std_distinct_telemetry,mean_distinct_stages,mean_active_duration_s,mean_artificial_delay_s
+full_praetor,10,30,trained_model,10/10,5.03,0.4895,1.9733,1.9347,2.4797
+without_ml,10,30,heuristic_fallback,10/10,5.03,0.4895,1.9733,1.9347,2.4797
+without_rl,10,30,trained_model,10/10,5.2733,0.556,2.0267,1.9957,0.8448
+without_agent_coordination,10,30,trained_model,10/10,4.6667,0.4491,1.9867,1.9577,1.2468
+without_adaptive_deception,10,30,trained_model,10/10,2.7767,0.212,1.9433,1.9303,0.0
+without_evidence_correlation,10,30,trained_model,0/10 (disabled),5.03,0.4895,1.9733,1.9347,2.4797
