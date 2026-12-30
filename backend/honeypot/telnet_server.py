@@ -13,6 +13,7 @@ import asyncio
 import logging
 import os
 import time
+import uuid
 from datetime import datetime, timezone
 import httpx
 
@@ -87,6 +88,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
     logger.info(f"[+] Telnet connection from {client_ip}:{client_port}")
     fs = FakeFilesystem()
     login_attempts = 0
+    conn_id = f"telnet-{uuid.uuid4().hex[:12]}"
+    conn_seq = 0
 
     try:
         writer.write(b"\r\nBusyBox v1.31.1 (Ubuntu 1:1.31.1-4ubuntu1) built-in shell (ash)\r\n")
@@ -114,6 +117,7 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             password = pass_line.decode("utf-8", errors="ignore").strip()
 
             login_attempts += 1
+            conn_seq += 1
             accepted = (username, password) in WEAK_CREDENTIALS or (username == "admin" and password == "admin")
 
             started_at = time.perf_counter()
@@ -125,6 +129,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
                     "accepted": accepted,
                     "attempt_number": login_attempts,
                     "username": username,
+                    "connection_id": conn_id,
+                    "connection_seq": conn_seq,
                 }
             )
 
@@ -137,7 +143,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             await writer.drain()
             client = await get_http_client()
             await acknowledge_auth_outcome(
-                client, BACKEND_INGEST_URL, policy, "telnet", accepted, started_at, logger
+                client, BACKEND_INGEST_URL, policy, "telnet", accepted, started_at, logger,
+                connection_id=conn_id, connection_seq=conn_seq,
             )
             if accepted:
                 break
@@ -162,10 +169,11 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
             if not cmd_line:
                 continue
 
+            conn_seq += 1
             t_ack_start = time.perf_counter()
             policy_env = await report_event_with_policy(
                 client_ip, LISTEN_PORT, cmd_line,
-                {"event": "command", "username": username}
+                {"event": "command", "username": username, "connection_id": conn_id, "connection_seq": conn_seq}
             )
             deception = policy_env["deception"]
             applied_files = fs.inject_decoy_files(deception.get("decoy_files", []))
@@ -186,6 +194,8 @@ async def handle_telnet_client(reader: asyncio.StreamReader, writer: asyncio.Str
                     "decision_id": policy_env["decision_id"],
                     "session_id": policy_env["session_id"],
                     "event_id": policy_env["event_id"],
+                    "connection_id": conn_id,
+                    "connection_seq": conn_seq,
                     "protocol": "telnet",
                     "applied_profile": policy_env["profile"],
                     "applied_level": deception.get("interaction_level", "low"),

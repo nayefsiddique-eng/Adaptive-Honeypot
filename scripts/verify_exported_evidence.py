@@ -1,25 +1,9 @@
 """
-Standalone Forensic Evidence Verifier (Zero Running Server Required).
+Strict Standalone Forensic Evidence Verifier (Zero Running Server Required).
 
-Validates exported JSONL/JSON artifacts from research_artifacts/final_journal_validation/:
-- 04_RAW_EVENT_RECORDS.jsonl
-- 05_POLICY_DECISIONS.jsonl
-- 06_POLICY_ACKNOWLEDGEMENTS.jsonl
-- 07_EVIDENCE_CHAIN_RECORDS.jsonl
-- 08_INTEGRITY_CHECKPOINTS.json
-- 09_CLIENT_OBSERVATIONS.jsonl
-
-Checks:
-1. Missing records (event <-> decision <-> ack)
-2. Duplicate records (sequence_index, decision_id, ack)
-3. Orphan acknowledgements
-4. Incorrect session associations
-5. Incorrect response hashes (ack vs independent client observation)
-6. Modified records (canonical payload & SHA-256 recomputation)
-7. Deleted records (sequence gaps)
-8. Reordered records (sequence order vs file order)
-9. Chain truncation (against retained checkpoint)
-10. Complete chain replacement (against retained checkpoint)
+Rejects empty bundles, missing raw events, missing client observations, missing
+checkpoints, modified raw event payload hashes, modified acknowledgement policy
+fields, orphan/duplicate records, broken joins, truncation, and chain replacement.
 """
 
 from __future__ import annotations
@@ -28,7 +12,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 GENESIS_HASH = "GENESIS"
 
@@ -53,27 +37,68 @@ def verify_trial_bundle(
     decisions: List[Dict[str, Any]],
     acks: List[Dict[str, Any]],
     chain: List[Dict[str, Any]],
-    checkpoint: Dict[str, Any] | None,
+    checkpoint: Optional[Dict[str, Any]],
     client_obs: List[Dict[str, Any]],
+    expected_event_count: Optional[int] = None,
 ) -> Dict[str, Any]:
     errors: List[str] = []
 
-    # 1 & 2. Event & decision uniqueness / completeness
+    # 0. Reject empty or incomplete bundles
+    if not events:
+        errors.append("Empty or missing raw event records")
+    if not decisions:
+        errors.append("Empty or missing policy decision records")
+    if not acks:
+        errors.append("Empty or missing policy acknowledgement records")
+    if not chain:
+        errors.append("Empty or missing evidence chain records")
+    if not client_obs:
+        errors.append("Missing independent client observations")
+    if checkpoint is None:
+        errors.append("Missing integrity checkpoint")
+
+    if expected_event_count is not None and len(events) != expected_event_count:
+        errors.append(f"Event count mismatch: expected {expected_event_count}, got {len(events)}")
+
+    if errors:
+        return {"valid": False, "error_count": len(errors), "errors": errors}
+
+    # 1. Event uniqueness & preimage hash check
     event_ids = [e["event_id"] for e in events]
     if len(event_ids) != len(set(event_ids)):
         errors.append("Duplicate event_id in raw events")
     event_map = {e["event_id"]: e for e in events}
 
+    for e in events:
+        if "sanitized_payload" in e and e["sanitized_payload"] is not None:
+            recomputed_raw = sha256_text(str(e["sanitized_payload"]))
+            if recomputed_raw != e["raw_payload_hash"]:
+                errors.append(f"Raw payload preimage hash mismatch for event_id={e['event_id']}")
+
+    # 2. Decision uniqueness & bidirectional event <-> decision join
     dec_ids = [d["decision_id"] for d in decisions]
     if len(dec_ids) != len(set(dec_ids)):
         errors.append("Duplicate decision_id in policy decisions")
     dec_map = {d["decision_id"]: d for d in decisions}
+    dec_by_event = {d["event_id"]: d for d in decisions}
 
-    for eid in event_map:
-        if not any(d["event_id"] == eid for d in decisions):
+    for eid, ev in event_map.items():
+        if eid not in dec_by_event:
             errors.append(f"Missing policy decision for event_id={eid}")
+            continue
+        d = dec_by_event[eid]
+        if d["session_id"] != ev["session_id"]:
+            errors.append(f"Event-decision session mismatch for event_id={eid}")
+        if d["protocol"].lower() != ev["protocol"].lower():
+            errors.append(f"Event-decision protocol mismatch for event_id={eid}")
+        if d["raw_payload_hash"] != ev["raw_payload_hash"]:
+            errors.append(f"Event-decision raw_payload_hash mismatch for event_id={eid}")
 
-    # 3, 4, 5. Acknowledgements: orphan, duplicate, session mismatch, response hash mismatch
+    for did, d in dec_map.items():
+        if d["event_id"] not in event_map:
+            errors.append(f"Orphan policy decision decision_id={did} referencing missing event_id={d['event_id']}")
+
+    # 3. Acknowledgement uniqueness & bidirectional decision <-> ack join
     ack_dec_ids = [a["decision_id"] for a in acks]
     if len(ack_dec_ids) != len(set(ack_dec_ids)):
         errors.append("Duplicate acknowledgement for same decision_id")
@@ -96,18 +121,33 @@ def verify_trial_bundle(
         if a["protocol"].lower() != d["protocol"].lower():
             errors.append(f"Protocol mismatch on ack decision_id={did}")
 
-    # Independent client observation hash verification
+    # 4. Independent client observation verification
+    matched_obs_count = 0
+    ack_proto_hashes = {(a["protocol"].lower(), a["observed_response_hash"]) for a in acks}
     for obs in client_obs:
         did = obs.get("decision_id")
-        if did and did in ack_map:
-            if obs["observed_hash"] != ack_map[did]["observed_response_hash"]:
+        obs_h = obs.get("observed_hash") or obs.get("observed_response_hash")
+        if did:
+            if did not in ack_map:
+                errors.append(f"Client observation references unacknowledged decision_id={did}")
+                continue
+            if obs_h != ack_map[did]["observed_response_hash"]:
                 errors.append(f"Client response hash mismatch for decision_id={did}")
+            else:
+                matched_obs_count += 1
+        elif obs_h and obs.get("protocol"):
+            if (str(obs["protocol"]).lower(), obs_h) in ack_proto_hashes:
+                matched_obs_count += 1
+    if matched_obs_count == 0:
+        errors.append("No independent client observations correlated with acknowledgements")
 
-    # 6, 7, 8, 9, 10. Evidence hash-chain & checkpoint verification
+    # 5. Evidence hash-chain verification + cross-table field checks
     expected_prev = GENESIS_HASH
     expected_seq = 1
     seen_seqs = set()
     seq_map: Dict[int, Dict[str, Any]] = {}
+    chain_dec_map: Dict[str, Dict[str, Any]] = {}
+    chain_ack_map: Dict[str, Dict[str, Any]] = {}
 
     for rec in chain:
         seq = rec["sequence_index"]
@@ -138,44 +178,110 @@ def verify_trial_bundle(
         if rec["record_hash"] != recomputed:
             errors.append(f"Hash mismatch at seq={seq}")
 
+        if rec["record_type"] == "decision":
+            chain_dec_map[rec["decision_id"]] = rec
+        elif rec["record_type"] == "acknowledgement":
+            chain_ack_map[rec["decision_id"]] = rec
+
         seq_map[seq] = rec
         expected_prev = rec["record_hash"]
         expected_seq += 1
 
-    if checkpoint is not None:
-        cp_expected = sha256_text(canonical_json({
-            "start_seq": checkpoint["start_seq"],
-            "end_seq": checkpoint["end_seq"],
-            "record_count": checkpoint["record_count"],
-            "head_hash": checkpoint["head_hash"],
-            "tail_hash": checkpoint["tail_hash"],
+    # Verify every decision and ack matches its corresponding chain record & applied_policy_hash
+    for did, d in dec_map.items():
+        crec = chain_dec_map.get(did)
+        if crec is None:
+            errors.append(f"Missing chain decision record for decision_id={did}")
+            continue
+        if crec["raw_payload_hash"] != d["raw_payload_hash"]:
+            errors.append(f"Chain decision raw_payload_hash mismatch for decision_id={did}")
+        if crec["applied_policy_hash"] != d["applied_policy_hash"]:
+            errors.append(f"Chain decision applied_policy_hash mismatch for decision_id={did}")
+
+    for did, a in ack_map.items():
+        crec = chain_ack_map.get(did)
+        if crec is None:
+            errors.append(f"Missing chain acknowledgement record for decision_id={did}")
+            continue
+        expected_applied_hash = sha256_text(canonical_json({
+            "decision_id": a["decision_id"],
+            "applied_profile": a["applied_profile"],
+            "applied_level": a["applied_level"],
+            "applied_delay_ms": a["applied_delay_ms"],
+            "applied_banner": a["applied_banner"],
+            "applied_decoy_files": sorted(a.get("applied_decoy_files") or []),
+            "fallback_used": a["fallback_used"],
         }))
-        if checkpoint["checkpoint_hash"] != cp_expected:
-            errors.append("Checkpoint self-hash mismatch")
-        if len(chain) < int(checkpoint["end_seq"]):
-            errors.append(f"Chain truncation: expected >= {checkpoint['end_seq']} records, found {len(chain)}")
-        hrec = seq_map.get(int(checkpoint["start_seq"]))
-        trec = seq_map.get(int(checkpoint["end_seq"]))
-        if not hrec or hrec["record_hash"] != checkpoint["head_hash"]:
-            errors.append("Checkpoint head_hash mismatch (possible complete chain replacement)")
-        if not trec or trec["record_hash"] != checkpoint["tail_hash"]:
-            errors.append("Checkpoint tail_hash mismatch (possible truncation or replacement)")
+        if crec["applied_policy_hash"] != expected_applied_hash:
+            errors.append(f"Modified acknowledgement policy metadata (applied_policy_hash mismatch) for decision_id={did}")
+        if crec["observed_response_hash"] != a["observed_response_hash"]:
+            errors.append(f"Chain ack observed_response_hash mismatch for decision_id={did}")
+
+    # 6. Required checkpoint validation
+    cp_expected = sha256_text(canonical_json({
+        "start_seq": checkpoint["start_seq"],
+        "end_seq": checkpoint["end_seq"],
+        "record_count": checkpoint["record_count"],
+        "head_hash": checkpoint["head_hash"],
+        "tail_hash": checkpoint["tail_hash"],
+    }))
+    if checkpoint["checkpoint_hash"] != cp_expected:
+        errors.append("Checkpoint self-hash mismatch")
+    if len(chain) < int(checkpoint["end_seq"]):
+        errors.append(f"Chain truncation: expected >= {checkpoint['end_seq']} records, found {len(chain)}")
+    hrec = seq_map.get(int(checkpoint["start_seq"]))
+    trec = seq_map.get(int(checkpoint["end_seq"]))
+    if not hrec or hrec["record_hash"] != checkpoint["head_hash"]:
+        errors.append("Checkpoint head_hash mismatch (possible complete chain replacement)")
+    if not trec or trec["record_hash"] != checkpoint["tail_hash"]:
+        errors.append("Checkpoint tail_hash mismatch (possible truncation or replacement)")
 
     return {"valid": len(errors) == 0, "error_count": len(errors), "errors": errors}
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Standalone offline verifier for exported PRAETOR evidence")
-    parser.add_argument("--dir", type=Path, required=True, help="Directory containing exported 04..09 artifacts")
-    args = parser.parse_args()
+def verify_directory(evidence_dir: Path, manifest_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Verify an exported artifact directory against strict rules and optional workload manifest."""
+    obs_file = evidence_dir / "12_SANITIZED_CLIENT_OBSERVATIONS.jsonl"
+    if not obs_file.exists():
+        obs_file = evidence_dir / "09_CLIENT_OBSERVATIONS.jsonl"
 
-    events = _load_jsonl(args.dir / "04_RAW_EVENT_RECORDS.jsonl")
-    decisions = _load_jsonl(args.dir / "05_POLICY_DECISIONS.jsonl")
-    acks = _load_jsonl(args.dir / "06_POLICY_ACKNOWLEDGEMENTS.jsonl")
-    chain = _load_jsonl(args.dir / "07_EVIDENCE_CHAIN_RECORDS.jsonl")
-    client_obs = _load_jsonl(args.dir / "09_CLIENT_OBSERVATIONS.jsonl")
-    cp_path = args.dir / "08_INTEGRITY_CHECKPOINTS.json"
-    checkpoints = json.loads(cp_path.read_text(encoding="utf-8")) if cp_path.exists() else []
+    ev_file = evidence_dir / "07_RAW_EVENT_RECORDS.jsonl"
+    if not ev_file.exists():
+        ev_file = evidence_dir / "04_RAW_EVENT_RECORDS.jsonl"
+
+    dec_file = evidence_dir / "08_POLICY_DECISIONS.jsonl"
+    if not dec_file.exists():
+        dec_file = evidence_dir / "05_POLICY_DECISIONS.jsonl"
+
+    ack_file = evidence_dir / "09_POLICY_ACKNOWLEDGEMENTS.jsonl"
+    if not ack_file.exists():
+        ack_file = evidence_dir / "06_POLICY_ACKNOWLEDGEMENTS.jsonl"
+
+    chain_file = evidence_dir / "10_EVIDENCE_CHAIN_RECORDS.jsonl"
+    if not chain_file.exists():
+        chain_file = evidence_dir / "07_EVIDENCE_CHAIN_RECORDS.jsonl"
+
+    cp_file = evidence_dir / "11_INTEGRITY_CHECKPOINTS.json"
+    if not cp_file.exists():
+        cp_file = evidence_dir / "08_INTEGRITY_CHECKPOINTS.json"
+
+    missing_files = [
+        f.name for f in (ev_file, dec_file, ack_file, chain_file, cp_file, obs_file) if not f.exists()
+    ]
+    if missing_files:
+        return {
+            "trials_verified": 0,
+            "passed": 0,
+            "failed": 1,
+            "errors": [f"Missing mandatory artifact files: {', '.join(missing_files)}"],
+        }
+
+    events = _load_jsonl(ev_file)
+    decisions = _load_jsonl(dec_file)
+    acks = _load_jsonl(ack_file)
+    chain = _load_jsonl(chain_file)
+    client_obs = _load_jsonl(obs_file)
+    checkpoints = json.loads(cp_file.read_text(encoding="utf-8"))
 
     by_trial: Dict[str, Dict[str, Any]] = {}
     for col, rows in [("events", events), ("decisions", decisions), ("acks", acks), ("chain", chain), ("client_obs", client_obs)]:
@@ -184,8 +290,19 @@ def main() -> int:
             by_trial.setdefault(tid, {"events": [], "decisions": [], "acks": [], "chain": [], "client_obs": []})[col].append(r)
 
     cp_by_trial = {c["trial_id"]: c for c in checkpoints}
+    expected_counts: Dict[str, int] = {}
+    if manifest_path is not None and manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for t in manifest.get("trials", []):
+            expected_counts[t["trial_id"]] = int(t["expected_event_count"])
+            by_trial.setdefault(t["trial_id"], {"events": [], "decisions": [], "acks": [], "chain": [], "client_obs": []})
+
+    if not by_trial:
+        return {"trials_verified": 0, "passed": 0, "failed": 1, "errors": ["Empty evidence bundle: 0 trials found"]}
+
     passed = 0
     failed = 0
+    sample_errors: List[str] = []
     for tid, bundle in sorted(by_trial.items()):
         res = verify_trial_bundle(
             events=bundle["events"],
@@ -194,15 +311,31 @@ def main() -> int:
             chain=bundle["chain"],
             checkpoint=cp_by_trial.get(tid),
             client_obs=bundle["client_obs"],
+            expected_event_count=expected_counts.get(tid),
         )
         if res["valid"]:
             passed += 1
         else:
             failed += 1
-            print(f"[FAIL] {tid}: {res['errors'][:3]}")
+            sample_errors.append(f"{tid}: {res['errors'][0]}")
 
-    print(json.dumps({"trials_verified": passed + failed, "passed": passed, "failed": failed}, indent=2))
-    return 0 if failed == 0 else 1
+    return {
+        "trials_verified": passed + failed,
+        "passed": passed,
+        "failed": failed,
+        "sample_errors": sample_errors[:10],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Strict standalone offline verifier for exported PRAETOR evidence")
+    parser.add_argument("--dir", type=Path, required=True, help="Directory containing exported artifacts")
+    parser.add_argument("--manifest", type=Path, default=None, help="Optional ground-truth workload manifest JSON")
+    args = parser.parse_args()
+
+    res = verify_directory(args.dir, manifest_path=args.manifest)
+    print(json.dumps(res, indent=2))
+    return 0 if res["failed"] == 0 and res["trials_verified"] > 0 else 1
 
 
 if __name__ == "__main__":

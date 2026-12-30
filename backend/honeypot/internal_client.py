@@ -4,17 +4,25 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
+import json
 import logging
 import os
+import threading
 import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 import httpx
 
 _FAILED_INGEST_COUNT = 0
+_BUFFER_OVERFLOW_COUNT = 0
+_BUFFER_LOCK = threading.Lock()
 MAX_APPLIED_DELAY_MS = int(os.environ.get("PRAETOR_MAX_APPLIED_DELAY_MS", "2000"))
 POLICY_MAX_AGE_MS = int(os.environ.get("PRAETOR_POLICY_MAX_AGE_MS", "30000"))
+DEFAULT_BUFFER_MAX_ITEMS = 1000
 
 DEFAULT_LOCAL_FALLBACK_POLICY: Dict[str, Any] = {
     "action": "monitor",
@@ -61,7 +69,9 @@ def create_ingest_client(ingest_url: str, timeout: float = 3.0) -> httpx.AsyncCl
     ingestion URLs while preserving deliberate proxy config for external URLs.
     """
     trust_env = not is_internal_url(ingest_url)
-    return httpx.AsyncClient(timeout=timeout, trust_env=trust_env)
+    ack_token = os.environ.get("PRAETOR_ACK_TOKEN") or os.environ.get("MANAGEMENT_API_KEY") or ""
+    headers = {"X-Ack-Token": ack_token} if ack_token else {}
+    return httpx.AsyncClient(timeout=timeout, trust_env=trust_env, headers=headers)
 
 
 def derive_ack_url(ingest_url: str) -> str:
@@ -77,6 +87,164 @@ def get_failed_ingest_count() -> int:
 def reset_failed_ingest_count() -> None:
     global _FAILED_INGEST_COUNT
     _FAILED_INGEST_COUNT = 0
+
+
+def _get_buffer_path() -> Optional[Path]:
+    raw = os.environ.get("PRAETOR_EVIDENCE_BUFFER_PATH", "").strip()
+    if raw:
+        return Path(raw)
+    if os.environ.get("PRAETOR_ENABLE_LOCAL_BUFFER", "0") == "1":
+        return Path("logs/outage_evidence_buffer.jsonl")
+    return None
+
+
+def get_buffer_stats() -> Dict[str, Any]:
+    path = _get_buffer_path()
+    queued = 0
+    if path and path.exists():
+        with _BUFFER_LOCK:
+            queued = sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+    return {
+        "buffer_path": str(path) if path else None,
+        "queued_items": queued,
+        "overflow_dropped_count": _BUFFER_OVERFLOW_COUNT,
+        "max_items": int(os.environ.get("PRAETOR_EVIDENCE_BUFFER_MAX_ITEMS", str(DEFAULT_BUFFER_MAX_ITEMS))),
+    }
+
+
+def reset_buffer_stats() -> None:
+    global _BUFFER_OVERFLOW_COUNT
+    _BUFFER_OVERFLOW_COUNT = 0
+    path = _get_buffer_path()
+    if path and path.exists():
+        with _BUFFER_LOCK:
+            path.unlink(missing_ok=True)
+
+
+def buffer_outage_event(
+    event_payload: dict,
+    fallback_reason: str,
+    service_logger: logging.Logger,
+) -> bool:
+    """Persist a sanitized failed/fallback event to a bounded local JSONL buffer."""
+    global _BUFFER_OVERFLOW_COUNT
+    path = _get_buffer_path()
+    if path is None:
+        return False
+    max_items = int(os.environ.get("PRAETOR_EVIDENCE_BUFFER_MAX_ITEMS", str(DEFAULT_BUFFER_MAX_ITEMS)))
+    meta = dict(event_payload.get("metadata") or {})
+    event_uuid = str(meta.get("event_uuid") or uuid.uuid4())
+    orig_ts = str(meta.get("original_timestamp_utc") or datetime.now(timezone.utc).isoformat())
+    meta["event_uuid"] = event_uuid
+    meta["original_timestamp_utc"] = orig_ts
+    payload_str = str(event_payload.get("payload", ""))
+    entry = {
+        "event_uuid": event_uuid,
+        "original_timestamp_utc": orig_ts,
+        "protocol": str(event_payload.get("protocol", "")).lower(),
+        "ip_address": str(event_payload.get("ip_address", "127.0.0.1")),
+        "port": int(event_payload.get("port", 0)),
+        "payload": payload_str,
+        "payload_sha256": sha256_response(payload_str),
+        "metadata": meta,
+        "fallback_reason": fallback_reason,
+        "fallback_policy": dict(DEFAULT_LOCAL_FALLBACK_POLICY),
+    }
+    with _BUFFER_LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        existing = []
+        if path.exists():
+            existing = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if len(existing) >= max_items:
+            _BUFFER_OVERFLOW_COUNT += 1
+            service_logger.error(
+                "Local outage evidence buffer capacity exceeded (%d/%d); cannot silently store %s",
+                len(existing), max_items, event_uuid,
+            )
+            return False
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, sort_keys=True) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+    return True
+
+
+async def reconcile_buffered_events(
+    client: httpx.AsyncClient,
+    ingest_url: str,
+    service_logger: logging.Logger,
+    *,
+    protocol_label: str = "RECONCILE",
+) -> Dict[str, Any]:
+    """Replay locally buffered outage events idempotently after backend recovery."""
+    path = _get_buffer_path()
+    if path is None or not path.exists():
+        return {"attempted": 0, "recovered": 0, "remaining": 0, "acked": 0}
+    with _BUFFER_LOCK:
+        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    remaining: List[str] = []
+    recovered = 0
+    acked = 0
+    seen_uuids = set()
+    for ln in lines:
+        item = json.loads(ln)
+        ev_uuid = item.get("event_uuid")
+        if ev_uuid in seen_uuids:
+            continue
+        seen_uuids.add(ev_uuid)
+        meta = dict(item.get("metadata") or {})
+        meta["reconciled_from_buffer"] = True
+        meta["original_event_uuid"] = ev_uuid
+        meta["original_timestamp_utc"] = item.get("original_timestamp_utc")
+        meta["buffer_fallback_reason"] = item.get("fallback_reason")
+        req_payload = {
+            "ip_address": item["ip_address"],
+            "port": item["port"],
+            "protocol": item["protocol"],
+            "payload": item["payload"],
+            "metadata": meta,
+        }
+        try:
+            resp = await client.post(ingest_url, json=req_payload)
+            resp.raise_for_status()
+            data = resp.json()
+            pol = parse_and_validate_policy(data)
+            if not pol["fallback_used"] and pol.get("decision_id"):
+                recovered += 1
+                ack_ok = await send_policy_ack(
+                    client,
+                    ingest_url,
+                    {
+                        "decision_id": pol["decision_id"],
+                        "session_id": pol["session_id"],
+                        "event_id": pol["event_id"],
+                        "connection_id": meta.get("connection_id"),
+                        "connection_seq": meta.get("connection_seq"),
+                        "protocol": item["protocol"],
+                        "applied_profile": str(item.get("fallback_policy", {}).get("honeypot_state", "default")),
+                        "applied_level": str(item.get("fallback_policy", {}).get("interaction_level", "low")),
+                        "applied_delay_ms": 0,
+                        "applied_banner": None,
+                        "applied_decoy_files": [],
+                        "fallback_used": True,
+                        "fallback_reason": item.get("fallback_reason"),
+                        "raw_payload_hash": pol["raw_payload_hash"],
+                        "observed_response_hash": sha256_response(f"reconciled-buffer|{ev_uuid}"),
+                        "timing_scope": "buffered_reconciliation",
+                        "ack_latency_ms": 0.0,
+                    },
+                    service_logger,
+                    protocol_label,
+                )
+                if ack_ok:
+                    acked += 1
+            else:
+                remaining.append(ln)
+        except Exception:
+            remaining.append(ln)
+    with _BUFFER_LOCK:
+        path.write_text("\n".join(remaining) + ("\n" if remaining else ""), encoding="utf-8")
+    return {"attempted": len(lines), "recovered": recovered, "remaining": len(remaining), "acked": acked}
 
 
 def parse_and_validate_policy(
@@ -245,7 +413,10 @@ async def report_event_and_get_policy(
         response = await client.post(ingest_url, json=event_payload)
         response.raise_for_status()
         data = response.json()
-        return parse_and_validate_policy(data, min_epoch=min_epoch)
+        parsed = parse_and_validate_policy(data, min_epoch=min_epoch)
+        if parsed["fallback_used"]:
+            buffer_outage_event(event_payload, str(parsed.get("fallback_reason") or "malformed_policy"), service_logger)
+        return parsed
     except httpx.HTTPStatusError as exc:
         _FAILED_INGEST_COUNT += 1
         service_logger.error(
@@ -257,6 +428,7 @@ async def report_event_and_get_policy(
         )
         fallback = parse_and_validate_policy(None)
         fallback["fallback_reason"] = "http_status_error"
+        buffer_outage_event(event_payload, "http_status_error", service_logger)
         return fallback
     except Exception as exc:
         _FAILED_INGEST_COUNT += 1
@@ -268,6 +440,7 @@ async def report_event_and_get_policy(
         )
         fallback = parse_and_validate_policy(None)
         fallback["fallback_reason"] = "transport_error"
+        buffer_outage_event(event_payload, "transport_error", service_logger)
         return fallback
 
 
@@ -309,6 +482,9 @@ async def acknowledge_auth_outcome(
     accepted: bool,
     started_at: float,
     service_logger: logging.Logger,
+    *,
+    connection_id: Optional[str] = None,
+    connection_seq: Optional[int] = None,
 ) -> bool:
     """Record a locally decided login without claiming application of an RL profile."""
     return await send_policy_ack(
@@ -317,6 +493,8 @@ async def acknowledge_auth_outcome(
             "decision_id": policy["decision_id"],
             "session_id": policy["session_id"],
             "event_id": policy["event_id"],
+            "connection_id": connection_id,
+            "connection_seq": connection_seq,
             "protocol": protocol,
             "applied_profile": "local_auth",
             "applied_level": "not_applicable",

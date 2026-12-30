@@ -7,6 +7,8 @@ class AttackLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     session_id = Column(String, index=True, nullable=True)
+    connection_id = Column(String, index=True, nullable=True)
+    connection_seq = Column(Integer, nullable=True)
     ip_address = Column(String, index=True)
     port = Column(Integer)
     protocol = Column(String)

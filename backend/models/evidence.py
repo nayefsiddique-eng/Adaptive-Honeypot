@@ -14,6 +14,8 @@ class EvidenceRecord(Base):
     record_type = Column(String, nullable=False)  # "decision" | "acknowledgement"
     event_id = Column(Integer, index=True, nullable=True)
     session_id = Column(String, index=True, nullable=False)
+    connection_id = Column(String, index=True, nullable=True)
+    connection_seq = Column(Integer, nullable=True)
     decision_id = Column(String, index=True, nullable=False)
     protocol = Column(String, nullable=False)
     raw_payload_hash = Column(String, nullable=False)
@@ -46,6 +48,8 @@ class PolicyAcknowledgement(Base):
     id = Column(Integer, primary_key=True, index=True)
     decision_id = Column(String, index=True, nullable=False)
     session_id = Column(String, index=True, nullable=False)
+    connection_id = Column(String, index=True, nullable=True)
+    connection_seq = Column(Integer, nullable=True)
     event_id = Column(Integer, index=True, nullable=True)
     protocol = Column(String, nullable=False)
     applied_profile = Column(String, nullable=False)

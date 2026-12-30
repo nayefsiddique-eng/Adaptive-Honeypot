@@ -15,6 +15,7 @@ import asyncio
 import logging
 import os
 import time
+import uuid
 from aiohttp import web
 import httpx
 
@@ -146,12 +147,16 @@ async def handle_request(request: web.Request) -> web.Response:
     if body_text:
         full_payload += f"\n{body_text}"
 
+    conn_id = f"http-{uuid.uuid4().hex[:12]}"
+    conn_seq = 1
     metadata = {
         "event": "http_request",
         "method": method,
         "path": path,
         "user_agent": user_agent,
         "headers": dict(request.headers),
+        "connection_id": conn_id,
+        "connection_seq": conn_seq,
     }
 
     # Route-specific decoy responses and classification flags
@@ -253,6 +258,8 @@ async def handle_request(request: web.Request) -> web.Response:
             "decision_id": policy_env["decision_id"],
             "session_id": policy_env["session_id"],
             "event_id": policy_env["event_id"],
+            "connection_id": conn_id,
+            "connection_seq": conn_seq,
             "protocol": "http",
             "applied_profile": policy_env["profile"],
             "applied_level": deception.get("interaction_level", "low"),

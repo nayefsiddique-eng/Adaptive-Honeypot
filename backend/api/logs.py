@@ -6,12 +6,13 @@ import logging
 import uuid
 import threading
 from datetime import datetime, timedelta, UTC
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 from pydantic import BaseModel, Field
 from typing import List, Optional
 from backend.database import get_db
+from backend.config import settings
 from backend.core.evidence_integrity import (
     append_evidence_record,
     canonical_json,
@@ -69,7 +70,8 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
     features = extract_features(req.ip_address, req.port, req.protocol, req.payload, req.metadata)
     ttp_fingerprint = features.pop("ttp_fingerprint", None)
 
-    if models_loaded():
+    ml_disabled = os.environ.get("DISABLE_ML_MODELS", "0") == "1" or os.environ.get("PRAETOR_DISABLE_ML", "0") == "1"
+    if (not ml_disabled) and models_loaded():
         ml_result = predict(features)
         attack_type = ml_result["attack_type"]
         confidence = ml_result["confidence"]
@@ -242,7 +244,7 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
             decision_eval["recommended_strategy"] = action_str
             decision_eval["agents_decisions"] = selected
             decision_eval["profile_details"] = profile
-        elif policy_mode == "rule_based":
+        elif policy_mode in {"rule_based", "no_rl"}:
             profile_key = attack_type if attack_type in DECEPTION_PROFILES else "unknown"
             level = "high" if risk_score >= 80 else "medium" if risk_score >= 50 else "low"
             action_str = f"{profile_key}:{level}"
@@ -311,8 +313,13 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
 
         response_time_ms = round((time.time() - start_time) * 1000.0, 3)
 
+        conn_id = (req.metadata or {}).get("connection_id")
+        conn_seq = (req.metadata or {}).get("connection_seq")
+
         log = AttackLog(
             session_id=session_id,
+            connection_id=str(conn_id) if conn_id is not None else None,
+            connection_seq=int(conn_seq) if conn_seq is not None else None,
             ip_address=req.ip_address,
             port=req.port,
             protocol=req.protocol,
@@ -331,8 +338,8 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
             response_time_ms=response_time_ms
         )
         db.add(log)
-        db.commit()
-        db.refresh(log)
+        # Flush to assign log.id, then commit atomically alongside the evidence record.
+        db.flush()
 
         decision_id = str(uuid.uuid4())
         policy_epoch = int(time.time() * 1000)
@@ -342,19 +349,27 @@ async def ingest_log(req: LogRequest, db: Session = Depends(get_db)):
             "recommended_strategy": action_str,
             "deception": deception,
         }))
-        append_evidence_record(
-            db,
-            record_type="decision",
-            event_id=log.id,
-            session_id=session_id,
-            decision_id=decision_id,
-            protocol=req.protocol,
-            raw_payload_hash=raw_payload_hash,
-            applied_policy_hash=applied_policy_hash,
-            observed_response_hash="",
-            fallback_used=False,
-            timing_scope="decision_issued",
-        )
+        if os.environ.get("PRAETOR_DISABLE_EVIDENCE_CORRELATION", "0") == "1":
+            db.commit()
+            db.refresh(log)
+        else:
+            append_evidence_record(
+                db,
+                record_type="decision",
+                event_id=log.id,
+                session_id=session_id,
+                decision_id=decision_id,
+                protocol=req.protocol,
+                raw_payload_hash=raw_payload_hash,
+                applied_policy_hash=applied_policy_hash,
+                observed_response_hash="",
+                fallback_used=False,
+                timing_scope="decision_issued",
+                connection_id=log.connection_id,
+                connection_seq=log.connection_seq,
+                commit=True,
+            )
+            db.refresh(log)
     except SQLAlchemyError as db_err:
         db.rollback()
         logger.error(f"Database transaction failure during log ingestion: {str(db_err)}", exc_info=True)
@@ -402,14 +417,26 @@ class PolicyAckRequest(BaseModel):
     observed_response_hash: str
     timing_scope: str = "current_interaction"
     ack_latency_ms: float = 0.0
+    connection_id: Optional[str] = None
+    connection_seq: Optional[int] = None
 
 
 _ACK_LOCK = threading.Lock()
 
 
 @router.post("/ack")
-def acknowledge_policy(req: PolicyAckRequest, db: Session = Depends(get_db)):
+def acknowledge_policy(
+    req: PolicyAckRequest,
+    db: Session = Depends(get_db),
+    x_ack_token: Optional[str] = Header(default=None, alias="X-Ack-Token"),
+):
     """Record explicit decoy policy-application acknowledgement and append to evidence chain."""
+    if os.environ.get("PRAETOR_REQUIRE_ACK_AUTH", "0") == "1":
+        expected_token = os.environ.get("PRAETOR_ACK_TOKEN") or settings.MANAGEMENT_API_KEY
+        if not x_ack_token or x_ack_token != expected_token:
+            raise HTTPException(status_code=401, detail="Invalid or missing X-Ack-Token")
+    if os.environ.get("PRAETOR_DISABLE_EVIDENCE_CORRELATION", "0") == "1":
+        raise HTTPException(status_code=503, detail="Evidence correlation disabled by runtime configuration")
     # This lock protects identity validation and a single-worker atomic append.
     with _ACK_LOCK:
         decision = db.query(EvidenceRecord).filter_by(
@@ -431,6 +458,8 @@ def _append_ack(req: PolicyAckRequest, db: Session):
         ack = PolicyAcknowledgement(
             decision_id=req.decision_id,
             session_id=req.session_id,
+            connection_id=req.connection_id,
+            connection_seq=req.connection_seq,
             event_id=req.event_id,
             protocol=req.protocol.lower(),
             applied_profile=req.applied_profile,
@@ -468,6 +497,9 @@ def _append_ack(req: PolicyAckRequest, db: Session):
             observed_response_hash=req.observed_response_hash,
             fallback_used=req.fallback_used,
             timing_scope=req.timing_scope,
+            connection_id=req.connection_id,
+            connection_seq=req.connection_seq,
+            commit=True,
         )
         db.refresh(ack)
         return {

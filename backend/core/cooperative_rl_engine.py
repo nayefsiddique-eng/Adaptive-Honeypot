@@ -1,3 +1,4 @@
+import os
 import random
 import logging
 from typing import Dict, Any, Tuple, List
@@ -92,9 +93,14 @@ class CooperativeRLCoordinator:
             selected["intel"] = max(INTEL_ACTIONS, key=lambda a: self.get_agent_q("intl", state_str, a))
             
         # Conflict Resolution & Coordination (Arbitration Rules)
-        final_profile = selected["service"]
-        final_level = selected["network"]
-        
+        if os.environ.get("PRAETOR_DISABLE_RL_COORDINATION", "0") == "1":
+            # Uncoordinated single-agent service selection with static low network tier
+            final_profile = selected["service"]
+            final_level = "low"
+        else:
+            final_profile = selected["service"]
+            final_level = selected["network"]
+
         coexistence_action = f"{final_profile}:{final_level}"
         return coexistence_action, selected, 1.0 - epsilon
 

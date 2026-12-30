@@ -18,6 +18,7 @@ import asyncio
 import logging
 import os
 import time
+import uuid
 from datetime import datetime, timezone
 
 # asyncssh and httpx are optional at import time so that tests can import
@@ -115,6 +116,13 @@ if _HAS_ASYNCSSH:
             self.peer_ip = peer[0] if peer else "unknown"
             self.peer_port = peer[1] if peer else 0
             self.attempt_count = 0
+            self.connection_id = f"ssh-{uuid.uuid4().hex[:12]}"
+            self.connection_seq = 0
+            try:
+                conn._praetor_conn_id = self.connection_id
+                conn._praetor_seq = 0
+            except Exception:
+                pass
             logger.info(f"[+] Incoming SSH connection from {self.peer_ip}:{self.peer_port}")
 
         def connection_lost(self, exc):
@@ -129,6 +137,11 @@ if _HAS_ASYNCSSH:
 
         async def validate_password(self, username: str, password: str) -> bool:
             self.attempt_count += 1
+            self.connection_seq += 1
+            try:
+                self.conn._praetor_seq = self.connection_seq
+            except Exception:
+                pass
             accepted = (username, password) in WEAK_CREDENTIALS
 
             from backend.honeypot.internal_client import acknowledge_auth_outcome
@@ -141,12 +154,15 @@ if _HAS_ASYNCSSH:
                     "event": "login_attempt",
                     "accepted": accepted,
                     "attempt_number": self.attempt_count,
+                    "connection_id": self.connection_id,
+                    "connection_seq": self.connection_seq,
                 },
             )
             # This is the local callback result, not proof of a client-received packet.
             client = await get_http_client()
             await acknowledge_auth_outcome(
-                client, BACKEND_INGEST_URL, policy, "ssh", accepted, started_at, logger
+                client, BACKEND_INGEST_URL, policy, "ssh", accepted, started_at, logger,
+                connection_id=self.connection_id, connection_seq=self.connection_seq,
             )
 
             logger.info(f"[AUTH] {self.peer_ip} tried {username}:[REDACTED] -> {'ACCEPTED' if accepted else 'rejected'}")
@@ -303,6 +319,10 @@ async def handle_session(process):
     peer = process.get_extra_info("peername")
     ip = peer[0] if peer else "unknown"
     username = process.get_extra_info("username") or "unknown"
+    chan = getattr(process, "channel", None)
+    conn_obj = chan.get_connection() if chan and hasattr(chan, "get_connection") else None
+    conn_id = getattr(conn_obj, "_praetor_conn_id", None) or f"ssh-{uuid.uuid4().hex[:12]}"
+    conn_seq = getattr(conn_obj, "_praetor_seq", 0)
     fs = FakeFilesystem()
 
     process.stdout.write(f"Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 5.15.0-91-generic x86_64)\r\n\r\n")
@@ -330,10 +350,11 @@ async def handle_session(process):
             import time as _time
             from backend.honeypot.internal_client import send_policy_ack, sha256_response
 
+            conn_seq += 1
             t_ack_start = _time.perf_counter()
             policy_env = await report_event_with_policy(
                 ip, LISTEN_PORT, line,
-                {"event": "command", "username": username},
+                {"event": "command", "username": username, "connection_id": conn_id, "connection_seq": conn_seq},
             )
             deception = policy_env["deception"]
 
@@ -356,6 +377,8 @@ async def handle_session(process):
                     "decision_id": policy_env["decision_id"],
                     "session_id": policy_env["session_id"],
                     "event_id": policy_env["event_id"],
+                    "connection_id": conn_id,
+                    "connection_seq": conn_seq,
                     "protocol": "ssh",
                     "applied_profile": policy_env["profile"],
                     "applied_level": deception.get("interaction_level", "low"),

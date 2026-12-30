@@ -1,0 +1,83 @@
+{
+  "valid_baseline": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+  },
+  "missing_raw_event": {
+    "valid": false,
+    "error_count": 2,
+    "errors": [
+      "Empty or missing raw event records",
+      "Event count mismatch: expected 1, got 0"
+    ]
+  },
+  "empty_bundle": {
+    "valid": false,
+    "error_count": 6,
+    "errors": [
+      "Empty or missing raw event records",
+      "Empty or missing policy decision records",
+      "Empty or missing policy acknowledgement records",
+      "Empty or missing evidence chain records",
+      "Missing independent client observations",
+      "Missing integrity checkpoint"
+    ]
+  },
+  "missing_client_observations": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+      "Missing independent client observations"
+    ]
+  },
+  "missing_checkpoint": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+      "Missing integrity checkpoint"
+    ]
+  },
+  "modified_payload_hash": {
+    "valid": false,
+    "error_count": 2,
+    "errors": [
+      "Raw payload preimage hash mismatch for event_id=1",
+      "Event-decision raw_payload_hash mismatch for event_id=1"
+    ]
+  },
+  "modified_ack_applied_profile": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+      "Modified acknowledgement policy metadata (applied_policy_hash mismatch) for decision_id=d-1"
+    ]
+  },
+  "orphan_acknowledgement": {
+    "valid": false,
+    "error_count": 5,
+    "errors": [
+      "Missing acknowledgement for decision_id=d-1",
+      "Orphan acknowledgement for unknown decision_id=orphan-id",
+      "Client observation references unacknowledged decision_id=d-1",
+      "No independent client observations correlated with acknowledgements",
+      "Missing chain acknowledgement record for decision_id=orphan-id"
+    ]
+  },
+  "duplicate_event_id": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+      "Event count mismatch: expected 1, got 2"
+    ]
+  },
+  "chain_truncation": {
+    "valid": false,
+    "error_count": 3,
+    "errors": [
+      "Missing chain acknowledgement record for decision_id=d-1",
+      "Chain truncation: expected >= 2 records, found 1",
+      "Checkpoint tail_hash mismatch (possible truncation or replacement)"
+    ]
+  }
+}

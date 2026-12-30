@@ -75,6 +75,9 @@ def append_evidence_record(
     observed_response_hash: str = "",
     fallback_used: bool = False,
     timing_scope: str = "current_interaction",
+    connection_id: Optional[str] = None,
+    connection_seq: Optional[int] = None,
+    commit: bool = True,
 ) -> EvidenceRecord:
     """
     Append an immutable evidence record to the SHA-256 hash chain under a lock
@@ -110,6 +113,8 @@ def append_evidence_record(
             record_type=record_type,
             event_id=event_id,
             session_id=session_id,
+            connection_id=connection_id,
+            connection_seq=connection_seq,
             decision_id=decision_id,
             protocol=str(protocol).lower(),
             raw_payload_hash=raw_payload_hash,
@@ -122,8 +127,11 @@ def append_evidence_record(
             record_hash=record_hash,
         )
         db.add(rec)
-        db.commit()
-        db.refresh(rec)
+        if commit:
+            db.commit()
+            db.refresh(rec)
+        else:
+            db.flush()
         return rec
 
 

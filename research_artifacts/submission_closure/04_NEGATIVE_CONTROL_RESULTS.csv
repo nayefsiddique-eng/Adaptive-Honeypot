@@ -1,0 +1,11 @@
+case,expected_valid,observed_valid,detected_as_expected,error_count,sample_error
+valid_baseline,True,True,True,0,
+missing_raw_event,False,False,True,2,Empty or missing raw event records
+empty_bundle,False,False,True,6,Empty or missing raw event records
+missing_client_observations,False,False,True,1,Missing independent client observations
+missing_checkpoint,False,False,True,1,Missing integrity checkpoint
+modified_payload_hash,False,False,True,2,Raw payload preimage hash mismatch for event_id=1
+modified_ack_applied_profile,False,False,True,1,Modified acknowledgement policy metadata (applied_policy_hash mismatch) for decision_id=d-1
+orphan_acknowledgement,False,False,True,5,Missing acknowledgement for decision_id=d-1
+duplicate_event_id,False,False,True,1,"Event count mismatch: expected 1, got 2"
+chain_truncation,False,False,True,3,Missing chain acknowledgement record for decision_id=d-1

@@ -51,6 +51,19 @@ def migrate_db():
                 conn.execute(text("ALTER TABLE attack_logs ADD COLUMN response_time_ms FLOAT DEFAULT 0.0"))
             if 'ttp_fingerprint' not in columns:
                 conn.execute(text("ALTER TABLE attack_logs ADD COLUMN ttp_fingerprint JSON"))
+            if 'connection_id' not in columns:
+                conn.execute(text("ALTER TABLE attack_logs ADD COLUMN connection_id VARCHAR"))
+            if 'connection_seq' not in columns:
+                conn.execute(text("ALTER TABLE attack_logs ADD COLUMN connection_seq INTEGER"))
+
+    for ev_table in ("evidence_records", "policy_acknowledgements"):
+        if ev_table in tables:
+            ev_cols = [c['name'] for c in inspector.get_columns(ev_table)]
+            with engine.begin() as conn:
+                if 'connection_id' not in ev_cols:
+                    conn.execute(text(f"ALTER TABLE {ev_table} ADD COLUMN connection_id VARCHAR"))
+                if 'connection_seq' not in ev_cols:
+                    conn.execute(text(f"ALTER TABLE {ev_table} ADD COLUMN connection_seq INTEGER"))
                 
     if "attacker_sessions" in tables:
         columns = [c['name'] for c in inspector.get_columns('attacker_sessions')]
