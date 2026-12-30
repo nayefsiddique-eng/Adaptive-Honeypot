@@ -1,0 +1,12 @@
+{
+  "experiment_id": "praetor_journal_expanded_v1",
+  "seeds": [4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012],
+  "policies": ["static", "random", "rule_based", "adaptive_cmarl"],
+  "randomized_order_per_seed": true,
+  "max_applied_delay_ms": 200,
+  "ml_models_disabled": false,
+  "upstream_cowrie": {
+    "available": false,
+    "reason": "Docker and WSL are not installed on this Windows host; cowrie start exits 0 on Windows without starting a listener"
+  }
+}

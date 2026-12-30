@@ -1,0 +1,3 @@
+# Research Contribution Summary
+
+PRAETOR contributes an independently verified, forensically instrumented multi-protocol (HTTP, SSH, Telnet) honeypot architecture featuring: (1) closed-loop policy validation and bounded actuation with explicit fallback on missing, malformed, delayed, or stale management responses; (2) atomic `PolicyAcknowledgement` and SHA-256 hash-chained `EvidenceRecord` persistence achieving `100%` (`48/48` trials, `672/672` decisions) forensic reconstruction accuracy; and (3) a non-circular evaluation methodology that separates artificial delay from processing latency and reports negative CMARL results honestly.

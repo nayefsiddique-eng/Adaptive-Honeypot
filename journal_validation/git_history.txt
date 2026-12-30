@@ -1,0 +1,6 @@
+﻿cd110c4 phase4: integrate auth correlation, atomic ack-chain persistence, and reproducibility audit
+b8e73b2 phase3: add controlled loopback evaluation, forensic suite, and integrity audit
+5f480f4 phase2: implement policy actuation, correlation acks, and forensic evidence chain
+89f17b9 Merge pull request #3 from nayefsiddique-eng/chore/pin-asyncssh
+9e71f5f chore(deps): pin asyncssh==2.25.0 in requirements.txt
+1458a7c fix(audit): resolve CI/syntax/UTF-8 issues, fix nav anchors, and add authenticated Vanguard demo

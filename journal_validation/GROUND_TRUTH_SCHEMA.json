@@ -1,0 +1,18 @@
+{
+  "schema_version": "praetor-ground-truth-v1",
+  "description": "Ground-truth schema for benign scripted multi-protocol forensic utility evaluation.",
+  "required_trial_events": {
+    "ssh_auth_rejected": 1,
+    "ssh_auth_accepted": 1,
+    "ssh_commands": 3,
+    "telnet_auth_rejected": 1,
+    "telnet_auth_accepted": 1,
+    "telnet_commands": 3,
+    "http_requests": 3,
+    "abrupt_disconnect_probes": 1
+  },
+  "synthetic_credentials": {
+    "accepted": ["admin:admin"],
+    "rejected": ["admin:invalid-fixture"]
+  }
+}

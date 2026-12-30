@@ -1,0 +1,5 @@
+configuration,seeds,episodes_per_seed,mean_distinct_telemetry,std_distinct_telemetry,mean_distinct_stages,mean_active_duration_s,mean_artificial_delay_s
+static,10,50,2.814,0.2033,1.99,1.8632,0.0
+random,10,50,4.718,0.3323,2.022,1.8622,1.2476
+rule_based,10,50,5.37,0.4514,2.038,1.8666,0.8659
+adaptive_cmarl,10,50,5.25,0.4379,2.056,1.8766,2.857
